@@ -1,4 +1,3 @@
-
 <!DOCTYPE html><html lang="en"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -143,6 +142,25 @@
         </div>
     </div>
 
+    <!-- JSON Paste & Multi-Day Merge Modal -->
+    <div id="pasteMergeModal" class="hidden fixed inset-0 z-[25000] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div class="glass-panel p-6 max-w-2xl w-full border-2 border-missionTeal space-y-4">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                <h3 class="text-missionTeal font-bold text-sm md:text-base tracking-widest uppercase">PASTE &amp; MULTI-DAY MERGE JSON</h3>
+                <button type="button" onclick="closePasteMergeModal()" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            <p class="text-xs text-gray-400 font-mono leading-relaxed">
+                Paste a single-day JSON object (<span class="text-missionTeal">{"date":"2026-12-11",...}</span>), a JSON array of days (<span class="text-missionTeal">[ {...}, {...} ]</span>), or a multi-day object (<span class="text-missionTeal">{"entries":[ ... ]}</span>). Matching dates accumulate stats; new dates are added.
+            </p>
+            <textarea id="pasteJsonInput" rows="10" class="mission-input text-xs leading-relaxed" placeholder="Paste JSON here..."></textarea>
+            <div class="flex flex-wrap justify-end gap-3 pt-2">
+                <button type="button" onclick="document.getElementById('pasteJsonInput').value=''" class="btn-sci bg-gray-800 text-gray-300 font-bold py-2 px-4 text-xs">CLEAR</button>
+                <button type="button" onclick="closePasteMergeModal()" class="btn-sci bg-gray-900 text-gray-400 border border-gray-700 font-bold py-2 px-4 text-xs">CANCEL</button>
+                <button type="button" onclick="executePasteMerge()" class="btn-sci bg-missionTeal text-black font-bold py-2 px-6 text-xs">EXECUTE MERGE</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Briefing Modal -->
     <div id="briefingModal" class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/95 backdrop-blur-md hidden">
         <div class="glass-panel max-w-2xl w-full mx-4 border-2 border-missionOrange p-1 relative">
@@ -182,8 +200,8 @@
             <h1 class="text-4xl md:text-6xl font-black text-red-500 tracking-tighter mb-2">DEFENSE OVERRIDE</h1>
             <div class="text-white font-mono text-lg md:text-2xl mb-8 bg-red-950 border border-red-500 p-4 md:p-6 inline-block text-left shadow-[0_0_30px_rgba(255,0,0,0.3)]">
                 <span class="text-red-400 font-bold block mb-2 tracking-widest border-b border-red-800 pb-2">IMMEDIATE ACTION REQUIRED:</span>
-                1. POUR 32oz ICE WATER. CHUG IMMEDIATELY.<br>
-                2. DROP AND EXECUTE 50 PUSHUPS.
+1. POUR 32oz ICE WATER. CHUG IMMEDIATELY.<br>
+2. DROP AND EXECUTE 50 PUSHUPS.
             </div>
             
             <div id="panic-timer" class="text-8xl md:text-9xl font-black text-white font-mono tracking-tighter mb-8 drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
@@ -298,6 +316,23 @@
             </div>
         </div>
 
+        <!-- Top Navigation Tab Bar: Mission Control vs. Visual Analytics -->
+        <div class="glass-panel p-3 border-b-2 border-missionPurple flex flex-wrap justify-between items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="tabBtnMission" onclick="switchTopTab('mission')" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-missionTeal text-black font-black text-xs py-2.5 px-5 tracking-wider">
+                    🚀 MISSION CONTROL
+                </button>
+                <button type="button" id="tabBtnAnalytics" onclick="switchTopTab('analytics')" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-900 text-missionPurple border border-missionPurple/60 font-black text-xs py-2.5 px-5 tracking-wider">
+                    📊 GRAPHICS &amp; ANALYTICS LAB
+                </button>
+            </div>
+            <div id="activeTabReadout" class="text-[10px] font-mono uppercase tracking-widest text-missionTeal font-bold">
+                VIEW: MISSION CONTROL // LIVE TELEMETRY
+            </div>
+        </div>
+
+        <!-- TAB 1: MISSION CONTROL VIEW -->
+        <div id="missionControlTab" class="space-y-8">
         <!-- Top Dashboard -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
             
@@ -394,7 +429,12 @@
                         <!-- Date & Weight -->
                         <div class="grid grid-cols-2 gap-4">
                             <div>
-                                <label class="text-xs text-gray-500 font-bold block mb-2">MISSION DATE</label>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="text-xs text-gray-500 font-bold">MISSION DATE</label>
+                                    <button type="button" onclick="deleteSelectedDay()" title="Delete only this selected day's log" class="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-800 hover:bg-red-800 hover:text-white transition">
+                                        🗑️ DEL DAY
+                                    </button>
+                                </div>
                                 <div class="flex h-12">
                                     <button type="button" onclick="adjustDate('inpDate', -1)" class="chevron-btn border-r-0"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
                                     <input type="date" id="inpDate" class="mission-input text-center h-full border-x-0 text-xs md:text-sm font-bold">
@@ -755,11 +795,25 @@
                             <div id="total-tonnage" class="text-5xl md:text-6xl font-black text-white font-mono drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">0 LBS</div>
                             <div id="tonnage-equivalent" class="text-xs text-gray-400 mt-3 italic">Equivalent to lifting 0 African Elephants</div>
                         </div>
-<!-- NEW MASSIVE LIFETIME TONNAGE DISPLAY -->
-<div class="bg-black/80 border-2 border-missionTeal p-6 rounded text-center mb-8 relative overflow-hidden shadow-[0_0_20px_rgba(0,255,255,0.1)]">
-    <div class="text-xs md:text-sm font-bold text-missionTeal uppercase tracking-widest mb-2">TOTAL VOLUME LIFTED (LIFETIME TONNAGE)</div>
-    <div id="total-tonnage" class="text-5xl md:text-6xl font-black text-white font-mono drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">0 LBS</div>
-    <div id="tonnage-equivalent" class="text-xs text-gray-400 mt-3 italic">Equivalent to lifting 0 African Elephants</div>
+<!-- METRIC TONNAGE, KG & DAILY/WEEKLY TONNAGE VELOCITY -->
+<div class="bg-black/80 border-2 border-missionPurple p-6 rounded text-center mb-8 relative overflow-hidden shadow-[0_0_20px_rgba(176,38,255,0.15)]">
+    <div class="text-xs md:text-sm font-bold text-missionPurple uppercase tracking-widest mb-2">METRIC TONNAGE &amp; VELOCITY TELEMETRY</div>
+    <div id="metric-tonnage-display" class="text-4xl md:text-5xl font-black text-white font-mono drop-shadow-[0_0_10px_rgba(255,255,255,0.25)]">0.00 METRIC TONS</div>
+    <div id="metric-kg-sub" class="text-xs md:text-sm text-missionTeal font-mono font-bold mt-2">0 KG MOVED</div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-missionPurple/30 text-center font-mono">
+        <div class="bg-black/60 border border-gray-800 p-2 rounded">
+            <div class="text-[9px] text-gray-500 uppercase font-bold">AVG / ACTIVE DAY</div>
+            <div id="velocity-per-active-day" class="text-sm md:text-base font-black text-missionGreen mt-0.5">0 LBS/DAY</div>
+        </div>
+        <div class="bg-black/60 border border-gray-800 p-2 rounded">
+            <div class="text-[9px] text-gray-500 uppercase font-bold">WEEKLY PACE (7D)</div>
+            <div id="velocity-weekly-pace" class="text-sm md:text-base font-black text-missionOrange mt-0.5">0 LBS/WK</div>
+        </div>
+        <div class="bg-black/60 border border-gray-800 p-2 rounded">
+            <div class="text-[9px] text-gray-500 uppercase font-bold">LIFT VS REP SPLIT</div>
+            <div id="velocity-lift-rep-split" class="text-xs md:text-sm font-black text-missionTeal mt-0.5">0% PYR / 0% REP</div>
+        </div>
+    </div>
     
     <!-- NEW: Muscle Retention Shield -->
     <div class="mt-4 pt-4 border-t border-missionTeal/30">
@@ -1067,10 +1121,251 @@
             <label class="btn-sci bg-gray-800 text-missionTeal border border-missionTeal/50 py-4 text-[10px] md:text-xs font-bold flex justify-center items-center cursor-pointer hover:bg-gray-700 tracking-wider">
                 MERGE <input type="file" onchange="mergeJSON(this)" accept=".json" class="hidden">
             </label>
+            <button type="button" onclick="openPasteMergeModal()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-purple-950/70 text-missionPurple border border-missionPurple/60 py-4 text-[10px] md:text-xs font-bold tracking-wider">PASTE JSON</button>
             <label class="btn-sci bg-gray-800 text-gray-300 border border-gray-600 py-4 text-[10px] md:text-xs font-bold flex justify-center items-center cursor-pointer hover:bg-gray-700 tracking-wider">
                 RESTORE <input type="file" onchange="importJSON(this)" accept=".json" class="hidden">
             </label>
         </div>
+        </div>
+        <!-- END TAB 1: MISSION CONTROL VIEW -->
+
+        <!-- TAB 2: GRAPHICS & ANALYTICS LAB -->
+        <div id="analyticsTabView" class="hidden space-y-8">
+            <!-- Date Filter & Quick Range Controls -->
+            <div class="glass-panel p-5 border-t-4 border-missionPurple flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                <div>
+                    <div class="text-xs font-bold text-missionPurple uppercase tracking-[0.25em]">OMNI CROSS-REFERENCED ANALYTICS &amp; PIE CHART LAB</div>
+                    <h2 class="text-xl md:text-2xl font-black text-white mt-1 tracking-tight">FULL TELEMETRY BREAKDOWN, EXPEDITIONS &amp; INSIGHT ENGINE</h2>
+                    <p id="labRangeSummary" class="text-xs text-gray-400 font-mono mt-1">SCOPE: ALL TIME (LIFETIME)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="text-[10px] text-gray-400 font-bold uppercase">FROM:</label>
+                    <input type="date" id="labStartDate" onchange="refreshAnalyticsLab()" class="bg-black border border-gray-700 text-missionTeal text-xs px-2 py-1.5 font-mono">
+                    <label class="text-[10px] text-gray-400 font-bold uppercase">TO:</label>
+                    <input type="date" id="labEndDate" onchange="refreshAnalyticsLab()" class="bg-black border border-gray-700 text-missionOrange text-xs px-2 py-1.5 font-mono">
+                    <button type="button" onclick="setLabAllTime()" class="btn-sci bg-missionTeal/20 text-missionTeal border border-missionTeal/60 py-2 px-4 text-xs font-bold">ALL TIME</button>
+                    <button type="button" onclick="setLabLast14Days()" class="btn-sci bg-missionPurple/20 text-missionPurple border border-missionPurple/60 py-2 px-4 text-xs font-bold">LAST 14D</button>
+                    <button type="button" onclick="setLabMissionWindow()" class="btn-sci bg-missionOrange/20 text-missionOrange border border-missionOrange/60 py-2 px-4 text-xs font-bold">ACTIVE MISSION</button>
+                </div>
+            </div>
+
+            <!-- Fun Reality, Fuel & Poundage Callout Banner -->
+            <div id="labFunInsightsBanner" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glass-panel p-4 border-l-4 border-missionGreen">
+                    <div class="text-[10px] font-bold text-missionGreen uppercase tracking-widest">CALORIE BURN REALITY CHECK</div>
+                    <div id="labBurnRealityHeadline" class="text-base md:text-lg font-black text-white font-mono mt-1">--</div>
+                    <p id="labBurnRealitySub" class="text-xs text-gray-400 mt-1 leading-relaxed">--</p>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionOrange">
+                    <div class="text-[10px] font-bold text-missionOrange uppercase tracking-widest">CHICKEN BREAST EQUIVALENTS</div>
+                    <div id="labFuelHeadline" class="text-base md:text-lg font-black text-white font-mono mt-1">--</div>
+                    <p id="labFuelSub" class="text-xs text-gray-400 mt-1 leading-relaxed">--</p>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionTeal">
+                    <div class="text-[10px] font-bold text-missionTeal uppercase tracking-widest">KEY WEST &amp; EQUATOR WALK</div>
+                    <div id="labExpeditionHeadline" class="text-base md:text-lg font-black text-white font-mono mt-1">--</div>
+                    <p id="labExpeditionSub" class="text-xs text-gray-400 mt-1 leading-relaxed">--</p>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionPurple">
+                    <div class="text-[10px] font-bold text-missionPurple uppercase tracking-widest">POUNDS &amp; SOBRIETY SCORE</div>
+                    <div id="labSobrietyHeadline" class="text-base md:text-lg font-black text-white font-mono mt-1">--</div>
+                    <p id="labSobrietySub" class="text-xs text-gray-400 mt-1 leading-relaxed">--</p>
+                </div>
+            </div>
+
+            <!-- Plain-English Chart Rules Guide (Good Days & Carnivore Tiers Explained) -->
+            <div class="glass-panel p-4 border border-gray-800 bg-black/50 text-xs font-mono space-y-1">
+                <div class="text-[10px] font-black text-missionTeal uppercase tracking-widest">HOW THE TRICKIER PIE CHARTS ARE SCORED</div>
+                <p class="text-gray-300 leading-relaxed">
+                    <span class="text-missionGreen font-bold">Good Days vs. Bad / Breach Days:</span> A <span class="text-missionGreen">Good Day</span> means <span class="text-white">Zero Alcohol</span> (no breach), <span class="text-white">Clean Fuel</span> (Carnivore ON or &le;35g carbs), AND <span class="text-white">Active Movement</span> (&ge;6,250 steps / 5 km or logged workout volume). Anything missing one of those falls into <span class="text-red-400">Bad / Breach Days</span>.
+                </p>
+                <p class="text-gray-300 leading-relaxed">
+                    <span class="text-missionPurple font-bold">Carnivore &amp; Carb Tiers:</span> <span class="text-missionPurple">Strict Carnivore</span> = Carnivore ON + &le;30g carbs; <span class="text-missionGreen">Low-Carb</span> = &le;35g carbs (not flagged Carnivore); <span class="text-orange-400">Higher Carb / Non-Carn</span> = &gt;35g carbs or Carnivore OFF. (Because individual food items aren't separated into separate numeric fields in the log, food/chicken-breast counts are smart estimates from calories &amp; protein.)
+                </p>
+            </div>
+
+            <!-- Dynamic Coaching & Congratulatory Commentary Feed -->
+            <div class="glass-panel p-5 border-l-4 border-missionPurple space-y-2">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+                    <h3 class="text-xs font-black text-missionPurple uppercase tracking-widest">LIVE TACTICAL &amp; CONGRATULATORY COMMENTARY</h3>
+                    <span id="labScoreBadge" class="text-xs font-mono font-bold text-missionGreen">SCORE: --</span>
+                </div>
+                <div id="labCommentaryList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs font-mono"></div>
+            </div>
+
+            <!-- PIE & DOUGHNUT CHARTS GRID (9 Colorful Charts!) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- 1. Good vs Bad -->
+                <div class="glass-panel p-4 border-t-2 border-missionGreen flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-missionGreen uppercase tracking-wider">GOOD DAYS VS. BAD / BREACH DAYS</span>
+                            <span id="labGoodBadNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Good = No Alc + Clean Fuel (&le;35g C/Carn) + &ge;5km or Lift</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieGoodBadChart"></canvas></div>
+                </div>
+
+                <!-- 2. Zero Alc vs Alc -->
+                <div class="glass-panel p-4 border-t-2 border-missionTeal flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-missionTeal uppercase tracking-wider">ZERO ALCOHOL VS. ALCOHOL DAYS</span>
+                            <span id="labAlcPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Clean abstinent days vs. days with alcohol units logged</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieAlcoholChart"></canvas></div>
+                </div>
+
+                <!-- 3. Workout vs Non-Workout -->
+                <div class="glass-panel p-4 border-t-2 border-missionOrange flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-missionOrange uppercase tracking-wider">WORKOUT DAYS VS. NON-WORKOUT DAYS</span>
+                            <span id="labWorkoutPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Days with pyramid sets or pushup/situp/chin/squat reps</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieWorkoutDaysChart"></canvas></div>
+                </div>
+
+                <!-- 4. Poundage Share by Exercise -->
+                <div class="glass-panel p-4 border-t-2 border-missionPurple flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-missionPurple uppercase tracking-wider">POUNDAGE SHARE BY EXERCISE (LBS)</span>
+                            <span id="labPoundagePieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Share of total tonnage from each movement &amp; pyramid lift</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="piePoundageChart"></canvas></div>
+                </div>
+
+                <!-- 5. Macro Gram Mix -->
+                <div class="glass-panel p-4 border-t-2 border-pink-500 flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-pink-400 uppercase tracking-wider">MACRO GRAM MIX (PROTEIN / FAT / CARBS)</span>
+                            <span id="labMacroPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Total logged grams of protein, fat, and carbohydrates</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieMacroMixChart"></canvas></div>
+                </div>
+
+                <!-- 6. Carnivore Tier Breakdown -->
+                <div class="glass-panel p-4 border-t-2 border-yellow-400 flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-yellow-300 uppercase tracking-wider">CARNIVORE &amp; CARB TIER BREAKDOWN</span>
+                            <span id="labTierPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Strict Carnivore (&le;30g C) vs. Low-Carb (&le;35g) vs. Higher/Off</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieCarnivoreTierChart"></canvas></div>
+                </div>
+
+                <!-- 7. NEW PIE: Steps to Key West (~2,420 km from Waterdown, ON) -->
+                <div class="glass-panel p-4 border-t-2 border-emerald-400 flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">ROAD TO KEY WEST (~2,420 KM)</span>
+                            <span id="labKeyWestPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Walked km (1,250 steps/km) vs. remaining km from Waterdown, ON</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieKeyWestChart"></canvas></div>
+                </div>
+
+                <!-- 8. NEW PIE: Around-the-World Equator (~40,075 km) -->
+                <div class="glass-panel p-4 border-t-2 border-sky-400 flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">AROUND THE EQUATOR (40,075 KM)</span>
+                            <span id="labEquatorPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Earth circumference progress vs. remaining km</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieEquatorChart"></canvas></div>
+                </div>
+
+                <!-- 9. NEW PIE: Calories In vs. Active Burned -->
+                <div class="glass-panel p-4 border-t-2 border-amber-400 flex flex-col justify-between h-[390px]">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">CALORIES IN VS. ACTIVE BURN</span>
+                            <span id="labCalsVsBurnPieNote" class="text-[10px] font-mono text-gray-400">--</span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono mt-0.5">Food calories logged vs. exercise + step + fasting burn</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieCalsVsBurnChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Extra Fun Poundage, Chicken Breast & Distance Stats Strip -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
+                <div class="glass-panel p-4 border-b-2 border-missionOrange">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">CHICKEN BREAST PROTEIN &amp; CALORIE EQ.</div>
+                    <div id="statChickenProteinEq" class="text-base md:text-lg font-black text-missionOrange mt-1">--</div>
+                    <div id="statChickenProteinSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+                <div class="glass-panel p-4 border-b-2 border-missionTeal">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">DISTANCE MILESTONES (KEY WEST &amp; GLOBE)</div>
+                    <div id="statDistanceMilestones" class="text-base md:text-lg font-black text-missionTeal mt-1">--</div>
+                    <div id="statDistanceMilestonesSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+                <div class="glass-panel p-4 border-b-2 border-missionGreen">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">POUNDS &amp; CALORIE DELTA SUMMARY</div>
+                    <div id="statPoundsDeltaSummary" class="text-base md:text-lg font-black text-missionGreen mt-1">--</div>
+                    <div id="statPoundsDeltaSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+            </div>
+
+            <!-- BAR & CROSS-REFERENCED CHARTS GRID (4 Rich Bar Charts) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-panel p-4 border-l-4 border-missionTeal h-[340px] flex flex-col">
+                    <div class="text-xs font-bold text-missionTeal uppercase tracking-wider mb-2">POUNDAGE PER EXERCISE &amp; PYRAMID LIFT (LBS)</div>
+                    <div class="relative flex-grow min-h-0"><canvas id="barExercisePoundageChart"></canvas></div>
+                </div>
+
+                <div class="glass-panel p-4 border-l-4 border-missionGreen h-[340px] flex flex-col">
+                    <div class="text-xs font-bold text-missionGreen uppercase tracking-wider mb-2">CROSS-REF: AVG CALORIES &amp; STEPS BY DAY TYPE</div>
+                    <div class="relative flex-grow min-h-0"><canvas id="barCrossRefDayTypeChart"></canvas></div>
+                </div>
+
+                <div class="glass-panel p-4 border-l-4 border-missionOrange h-[340px] flex flex-col">
+                    <div class="text-xs font-bold text-missionOrange uppercase tracking-wider mb-2">FOOD &amp; FUEL VOLUME (CALORIES, PROTEIN &amp; EST. CHICKEN BREASTS)</div>
+                    <div class="relative flex-grow min-h-0"><canvas id="barFoodFuelChart"></canvas></div>
+                </div>
+
+                <div class="glass-panel p-4 border-l-4 border-missionPurple h-[340px] flex flex-col">
+                    <div class="text-xs font-bold text-missionPurple uppercase tracking-wider mb-2">DAILY CALORIE BURN SOURCES (STEPS + LIFTING + FASTING)</div>
+                    <div class="relative flex-grow min-h-0"><canvas id="barBurnBreakdownChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Cross-Referenced Stat Matrix Table -->
+            <div class="glass-panel p-5 border-b-4 border-missionTeal overflow-x-auto">
+                <h3 class="text-xs font-black text-missionTeal uppercase tracking-widest mb-3">CROSS-REFERENCED COHORT MATRIX (SELECTED RANGE)</h3>
+                <table class="w-full text-left font-mono text-xs border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-800 text-gray-400 uppercase text-[10px]">
+                            <th class="py-2 pr-4">Cohort / Slice</th>
+                            <th class="py-2 px-3">Days</th>
+                            <th class="py-2 px-3">Avg Cals In</th>
+                            <th class="py-2 px-3">Avg Steps</th>
+                            <th class="py-2 px-3">Total Tonnage</th>
+                            <th class="py-2 pl-3">Tactical Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="labCrossRefTableBody" class="divide-y divide-gray-900 text-gray-200"></tbody>
+                </table>
+            </div>
+        </div>
+        <!-- END TAB 2: GRAPHICS & ANALYTICS LAB -->
+
     </div>
 
     <script>
@@ -2220,6 +2515,37 @@ if(document.getElementById('total-walk-burn')) {
             updateProg('pullups', livePullups, EX_GOALS.pullups, 'missionOrange');
             updateProg('squats', liveSquats, EX_GOALS.squats, 'neonPurple');
 
+            const metricTons = totalVolume / 2204.62262;
+            const totalKg = Math.round(totalVolume * 0.45359237);
+            const activeWorkoutDays = entries.filter(e => getWorkoutStats(e, e.weight || m.startW).volume > 0).length;
+            const avgPerActiveDay = activeWorkoutDays > 0 ? Math.round(totalVolume / activeWorkoutDays) : 0;
+
+            let weeklyPaceLbs = 0;
+            if (entries.length > 0) {
+                const sortedE = [...entries].sort((a, b) => new Date(a.date) - new Date(b.date));
+                const latestD = new Date(sortedE[sortedE.length - 1].date + "T00:00:00");
+                const cutoffD = new Date(latestD);
+                cutoffD.setDate(latestD.getDate() - 6);
+                const last7Vol = sortedE
+                    .filter(x => {
+                        const xd = new Date(x.date + "T00:00:00");
+                        return xd >= cutoffD && xd <= latestD;
+                    })
+                    .reduce((acc, x) => acc + getWorkoutStats(x, x.weight || m.startW).volume, 0);
+                weeklyPaceLbs = Math.round(last7Vol);
+            }
+
+            const repTonnage = volPushups + volSitups + volPullups + volSquats;
+            const pyrTonnage = Math.max(0, totalVolume - repTonnage);
+            const pyrPct = totalVolume > 0 ? Math.round((pyrTonnage / totalVolume) * 100) : 0;
+            const repPct = totalVolume > 0 ? (100 - pyrPct) : 0;
+
+            if (document.getElementById('metric-tonnage-display')) document.getElementById('metric-tonnage-display').innerText = `${metricTons.toFixed(2)} METRIC TONS`;
+            if (document.getElementById('metric-kg-sub')) document.getElementById('metric-kg-sub').innerText = `${totalKg.toLocaleString()} KG MOVED`;
+            if (document.getElementById('velocity-per-active-day')) document.getElementById('velocity-per-active-day').innerText = `${avgPerActiveDay.toLocaleString()} LBS/DAY`;
+            if (document.getElementById('velocity-weekly-pace')) document.getElementById('velocity-weekly-pace').innerText = `${weeklyPaceLbs.toLocaleString()} LBS/WK`;
+            if (document.getElementById('velocity-lift-rep-split')) document.getElementById('velocity-lift-rep-split').innerText = `${pyrPct}% PYR / ${repPct}% REP`;
+
             const daysLogged = entries.length;
             if(daysLogged > 0) {
                 const avgVol = totalVolume / daysLogged;
@@ -2228,6 +2554,8 @@ if(document.getElementById('total-walk-burn')) {
             } else {
                 document.getElementById('ex-forecast-val').innerText = "AWAITING DATA";
             }
+
+            if (currentTopTab === 'analytics') refreshAnalyticsLab();
         }
 
         /* --- STREAMING_CHUNK:Running Visual Analytics... --- */
@@ -2283,7 +2611,7 @@ document.getElementById('total-walk-burn').innerText = Math.round(totalStepBurn)
 document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).toFixed(2) + " LBS";
 
             document.getElementById('stat-total-km').innerText = (totalSteps/1250).toFixed(2) + " km"; 
-            document.getElementById('stat-equivalent-walk').innerHTML = `AVG: <span id="stat-avg-km">${dayCount > 0 ? ((totalSteps/1250)/dayCount).toFixed(2) : "0"}</span> km / DAY <br> <span class="text-missionTeal mt-1 block">(${((totalSteps/1250)/42.195).toFixed(1)} Marathons)</span>`;
+            document.getElementById('stat-equivalent-walk').innerHTML = `AVG: <span id="stat-avg-km-detail">${dayCount > 0 ? ((totalSteps/1250)/dayCount).toFixed(2) : "0"}</span> km / DAY <br> <span class="text-missionTeal mt-1 block">(${((totalSteps/1250)/42.195).toFixed(1)} Marathons)</span>`;
 
             let totalNet = 0; 
             let daysTracked = 0; 
@@ -3224,6 +3552,631 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
             inp.value = ""; /* Reset input */
         }
 
+        function deleteSelectedDay() {
+            const date = document.getElementById('inpDate')?.value;
+            if (!date) return;
+            const exists = appState.entries.some(e => e.date === date);
+            if (!exists) {
+                loadEntryForDate(date);
+                sysAlert(`NO LOGGED ENTRY FOUND FOR ${date}.`);
+                return;
+            }
+            sysConfirm(`DELETE ONLY ${date}?\n\nAll other logged days will remain 100% intact.`, () => {
+                appState.entries = appState.entries.filter(e => e.date !== date);
+                saveData(true);
+                loadEntryForDate(date);
+                refreshUI();
+                renderCalendar();
+                sysAlert(`DELETED LOG FOR ${date}. OTHER DAYS PRESERVED.`);
+            });
+        }
+
+        function openPasteMergeModal() {
+            document.getElementById('pasteMergeModal').classList.remove('hidden');
+            AudioEngine.playChirp();
+            lucide.createIcons();
+        }
+
+        function closePasteMergeModal() {
+            document.getElementById('pasteMergeModal').classList.add('hidden');
+            AudioEngine.playChirp();
+        }
+
+        function mergeSingleEntryObject(newEntry) {
+            if (!newEntry || !newEntry.date) return false;
+            const existingIdx = appState.entries.findIndex(x => x.date === newEntry.date);
+            if (existingIdx > -1) {
+                let old = appState.entries[existingIdx];
+                old.pushups = (old.pushups || 0) + (newEntry.pushups || 0);
+                old.situps = (old.situps || 0) + (newEntry.situps || 0);
+                old.pullups = (old.pullups || 0) + (newEntry.pullups || 0);
+                old.squats = (old.squats || 0) + (newEntry.squats || 0);
+                old.steps = (old.steps || 0) + (newEntry.steps || 0);
+                old.cals = (old.cals || 0) + (newEntry.cals || 0);
+                old.water = (old.water || 0) + (newEntry.water || 0);
+                old.protein = (old.protein || 0) + (newEntry.protein || 0);
+                old.fat = (old.fat || 0) + (newEntry.fat || 0);
+                old.carbs = (old.carbs || 0) + (newEntry.carbs || 0);
+                old.cravingsDefeated = (old.cravingsDefeated || 0) + (newEntry.cravingsDefeated || 0);
+                if (newEntry.weight) old.weight = newEntry.weight;
+                if (newEntry.notes) old.notes = old.notes ? old.notes + " | " + newEntry.notes : newEntry.notes;
+                old.fasting = Math.max((old.fasting || 0), (newEntry.fasting || 0));
+                old.carnivore = old.carnivore || newEntry.carnivore;
+                old.routineChest = old.routineChest || newEntry.routineChest;
+                old.routineShoulders = old.routineShoulders || newEntry.routineShoulders;
+                old.routineBack = old.routineBack || newEntry.routineBack;
+                old.routineBiceps = old.routineBiceps || newEntry.routineBiceps;
+                if (old.alcohol === false || newEntry.alcohol === false) {
+                    old.alcohol = false;
+                    old.breachDrinks = (old.alcohol === false ? (old.breachDrinks || 0) : 0) +
+                                       (newEntry.alcohol === false ? (newEntry.breachDrinks || 0) : 0);
+                    old.breachLoc = newEntry.breachLoc || old.breachLoc;
+                    old.breachTammy = newEntry.breachTammy || old.breachTammy;
+                }
+            } else {
+                const baseEntry = { carnivore: false, alcohol: true, steps: 0, cals: 0, water: 0, fasting: 16, protein: 0, fat: 0, carbs: 0, cravingsDefeated: 0, breachDrinks: 0, breachLoc: 'home', breachTammy: 'solo', routineChest: false, routineShoulders: false, routineBack: false, routineBiceps: false };
+                appState.entries.push({ ...baseEntry, ...newEntry });
+            }
+            return true;
+        }
+
+        function applyMergedDataset(parsed) {
+            const candidateList = Array.isArray(parsed)
+                ? parsed
+                : (parsed && Array.isArray(parsed.entries) ? parsed.entries : [parsed]);
+            let mergedCount = 0;
+            let lastDate = null;
+            candidateList.forEach(item => {
+                if (mergeSingleEntryObject(item)) {
+                    mergedCount++;
+                    lastDate = item.date;
+                }
+            });
+            if (mergedCount === 0) {
+                sysAlert("INVALID JSON: No valid entry with a 'date' field found.");
+                return;
+            }
+            appState.entries.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveData(true);
+            if (lastDate && document.getElementById('inpDate').value === lastDate) {
+                loadEntryForDate(lastDate);
+            }
+            refreshUI();
+            renderCalendar();
+            sysAlert(`MERGED ${mergedCount} DAY ENTRY(IES) SUCCESSFULLY.`);
+        }
+
+        function normalizeJsonInputText(rawText) {
+            let text = String(rawText || "").trim();
+            if (text.startsWith("```")) {
+                text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            }
+            text = text
+                .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+                .replace(/[\u2018\u2019\u201A\u201B]/g, "'");
+            let out = "";
+            let inString = false;
+            let escaped = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (escaped) { out += ch; escaped = false; continue; }
+                if (ch === "\\") { out += ch; escaped = true; continue; }
+                if (ch === '"') { inString = !inString; out += ch; continue; }
+                if (inString && (ch === "\n" || ch === "\r")) {
+                    if (ch === "\r" && text[i + 1] === "\n") i++;
+                    out += "\\n";
+                    continue;
+                }
+                out += ch;
+            }
+            return out.trim();
+        }
+
+        function parseFlexibleJson(rawText) {
+            const normalized = normalizeJsonInputText(rawText);
+            try {
+                return JSON.parse(normalized);
+            } catch (firstErr) {
+                const wrapped = "[" + normalized.replace(/\}\s*,?\s*\{/g, "},{") + "]";
+                return JSON.parse(wrapped);
+            }
+        }
+
+        function executePasteMerge() {
+            const textareaEl = document.getElementById('pasteJsonInput');
+            const raw = textareaEl ? textareaEl.value : "";
+            if (!raw || !raw.trim()) {
+                sysAlert("Paste JSON text first.");
+                return;
+            }
+            try {
+                const parsed = parseFlexibleJson(raw);
+                closePasteMergeModal();
+                applyMergedDataset(parsed);
+            } catch (err) {
+                const detail = (err && err.message) ? err.message : "Invalid JSON syntax";
+                sysAlert("Error parsing pasted JSON: " + detail);
+            }
+        }
+
+        let currentTopTab = 'mission';
+        const labCharts = {};
+
+        function switchTopTab(tabName) {
+            currentTopTab = tabName;
+            const missionEl = document.getElementById('missionControlTab');
+            const analyticsEl = document.getElementById('analyticsTabView');
+            const btnM = document.getElementById('tabBtnMission');
+            const btnA = document.getElementById('tabBtnAnalytics');
+            const readout = document.getElementById('activeTabReadout');
+
+            if (tabName === 'analytics') {
+                if (missionEl) missionEl.classList.add('hidden');
+                if (analyticsEl) analyticsEl.classList.remove('hidden');
+                if (btnA) btnA.className = "btn-sci bg-missionPurple text-white font-black text-xs py-2.5 px-5 tracking-wider";
+                if (btnM) btnM.className = "btn-sci bg-gray-900 text-missionTeal border border-missionTeal/60 font-black text-xs py-2.5 px-5 tracking-wider";
+                if (readout) readout.innerText = "VIEW: GRAPHICS & ANALYTICS LAB // 9 PIE CHARTS & EXPEDITIONS";
+                ensureLabRangeInitialized();
+                refreshAnalyticsLab();
+            } else {
+                if (analyticsEl) analyticsEl.classList.add('hidden');
+                if (missionEl) missionEl.classList.remove('hidden');
+                if (btnM) btnM.className = "btn-sci bg-missionTeal text-black font-black text-xs py-2.5 px-5 tracking-wider";
+                if (btnA) btnA.className = "btn-sci bg-gray-900 text-missionPurple border border-missionPurple/60 font-black text-xs py-2.5 px-5 tracking-wider";
+                if (readout) readout.innerText = "VIEW: MISSION CONTROL // LIVE TELEMETRY";
+                refreshUI();
+            }
+            if (typeof AudioEngine !== 'undefined') AudioEngine.playChirp();
+            lucide.createIcons();
+        }
+
+        function ensureLabRangeInitialized() {
+            const sInp = document.getElementById('labStartDate');
+            const eInp = document.getElementById('labEndDate');
+            if (!sInp || !eInp) return;
+            if (!sInp.value && !eInp.value && appState.entries.length > 0) {
+                const sorted = [...appState.entries].sort((a, b) => new Date(a.date) - new Date(b.date));
+                sInp.value = sorted[0].date;
+                eInp.value = sorted[sorted.length - 1].date;
+            }
+        }
+
+        function setLabAllTime() {
+            const sInp = document.getElementById('labStartDate');
+            const eInp = document.getElementById('labEndDate');
+            if (!sInp || !eInp) return;
+            if (appState.entries.length > 0) {
+                const sorted = [...appState.entries].sort((a, b) => new Date(a.date) - new Date(b.date));
+                sInp.value = sorted[0].date;
+                eInp.value = sorted[sorted.length - 1].date;
+            } else {
+                const m = getActiveMission();
+                sInp.value = m.start || '';
+                eInp.value = m.end || '';
+            }
+            refreshAnalyticsLab();
+        }
+
+        function setLabLast14Days() {
+            const sInp = document.getElementById('labStartDate');
+            const eInp = document.getElementById('labEndDate');
+            if (!sInp || !eInp) return;
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - 13);
+            sInp.value = start.toISOString().split('T')[0];
+            eInp.value = end.toISOString().split('T')[0];
+            refreshAnalyticsLab();
+        }
+
+        function setLabMissionWindow() {
+            const sInp = document.getElementById('labStartDate');
+            const eInp = document.getElementById('labEndDate');
+            const m = getActiveMission();
+            if (sInp && m.start) sInp.value = m.start;
+            if (eInp && m.end) eInp.value = m.end;
+            refreshAnalyticsLab();
+        }
+
+        function createOrUpdateLabChart(key, canvasId, config) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || typeof Chart === 'undefined') return;
+            if (labCharts[key]) labCharts[key].destroy();
+            labCharts[key] = new Chart(canvas.getContext('2d'), config);
+        }
+
+        function isGoodDayEntry(e, m) {
+            const noAlc = e.alcohol !== false;
+            const cleanFuel = Boolean(e.carnivore) || ((e.carbs || 0) <= 35);
+            const activeMove = (e.steps || 0) >= 6250 || getWorkoutStats(e, e.weight || m.startW).volume > 0;
+            return noAlc && cleanFuel && activeMove;
+        }
+
+        function refreshAnalyticsLab() {
+            const m = getActiveMission();
+            const sVal = document.getElementById('labStartDate')?.value || '';
+            const eVal = document.getElementById('labEndDate')?.value || '';
+            const rangeSummary = document.getElementById('labRangeSummary');
+
+            let entries = [...appState.entries].sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (sVal) {
+                const sDate = new Date(sVal + "T00:00:00");
+                entries = entries.filter(x => new Date(x.date + "T00:00:00") >= sDate);
+            }
+            if (eVal) {
+                const eDate = new Date(eVal + "T23:59:59");
+                entries = entries.filter(x => new Date(x.date + "T00:00:00") <= eDate);
+            }
+
+            if (rangeSummary) {
+                rangeSummary.innerText = (!sVal && !eVal)
+                    ? `SCOPE: ALL TIME (LIFETIME) // ${entries.length} LOGGED DAYS`
+                    : `SCOPE: ${sVal || 'START'} TO ${eVal || 'END'} // ${entries.length} LOGGED DAYS`;
+            }
+
+            const totalDays = entries.length;
+            let goodDays = 0, badDays = 0, noAlcDays = 0, alcDays = 0, workoutDays = 0, restDays = 0;
+            let carnivoreDays = 0, ketoCleanDays = 0, highCarbOrNonCarnDays = 0;
+            let sumPushVol = 0, sumSitVol = 0, sumPullVol = 0, sumSquatVol = 0, sumPyrVol = 0;
+            let sumProtein = 0, sumFat = 0, sumCarbs = 0, sumCalsIn = 0, sumSteps = 0;
+            let sumStepBurn = 0, sumLiftBurn = 0, sumFastBonusBurn = 0;
+            let firstWeight = null, latestWeight = null;
+
+            const cohorts = {
+                good: { days: 0, cals: 0, steps: 0, vol: 0 },
+                bad: { days: 0, cals: 0, steps: 0, vol: 0 },
+                sober: { days: 0, cals: 0, steps: 0, vol: 0 },
+                breach: { days: 0, cals: 0, steps: 0, vol: 0 },
+                lifted: { days: 0, cals: 0, steps: 0, vol: 0 }
+            };
+
+            entries.forEach(e => {
+                if (typeof e.weight === 'number' && !isNaN(e.weight) && e.weight > 0) {
+                    if (firstWeight === null) firstWeight = e.weight;
+                    latestWeight = e.weight;
+                }
+                const w = e.weight || m.startW;
+                const ws = getWorkoutStats(e, w);
+                const pyrVol = (ws.chest ? 9340 : 0) + (ws.shoulders ? 3350 : 0) + (ws.back ? 3050 : 0) + (ws.biceps ? 3080 : 0);
+
+                sumPushVol += ws.breakdown.pushupsVol;
+                sumSitVol += ws.breakdown.situpsVol;
+                sumPullVol += ws.breakdown.pullupsVol;
+                sumSquatVol += ws.breakdown.squatsVol;
+                sumPyrVol += pyrVol;
+
+                sumProtein += (e.protein || 0);
+                sumFat += (e.fat || 0);
+                sumCarbs += (e.carbs || 0);
+                sumCalsIn += (e.cals || 0);
+                sumSteps += (e.steps || 0);
+
+                const dayStepBurn = Math.round((e.steps || 0) * 0.06);
+                const dayFastBurn = (e.fasting || 0) > 12 ? Math.round(((e.fasting || 0) - 12) * 10) : 0;
+                sumStepBurn += dayStepBurn;
+                sumLiftBurn += ws.burn;
+                sumFastBonusBurn += dayFastBurn;
+
+                const isNoAlc = e.alcohol !== false;
+                if (isNoAlc) noAlcDays++; else alcDays++;
+
+                const hasWork = ws.volume > 0 || (e.pushups || 0) > 0 || (e.situps || 0) > 0 || (e.pullups || 0) > 0 || (e.squats || 0) > 0;
+                if (hasWork) workoutDays++; else restDays++;
+
+                const isGood = isGoodDayEntry(e, m);
+                if (isGood) goodDays++; else badDays++;
+
+                if (e.carnivore && (e.carbs || 0) <= 30) carnivoreDays++;
+                else if ((e.carbs || 0) <= 35) ketoCleanDays++;
+                else highCarbOrNonCarnDays++;
+
+                const addCohort = (c, row) => {
+                    c.days++;
+                    c.cals += (row.cals || 0);
+                    c.steps += (row.steps || 0);
+                    c.vol += ws.volume;
+                };
+                if (isGood) addCohort(cohorts.good, e); else addCohort(cohorts.bad, e);
+                if (isNoAlc) addCohort(cohorts.sober, e); else addCohort(cohorts.breach, e);
+                if (hasWork) addCohort(cohorts.lifted, e);
+            });
+
+            const totalActiveBurn = sumStepBurn + sumLiftBurn + sumFastBonusBurn;
+            const avoidedWeightGainLbs = (totalActiveBurn / 3500).toFixed(1);
+            const estChickenBreastCals = Math.round(sumCalsIn / 185);
+            const estChickenBreastProtein = Math.round(sumProtein / 24);
+            const totalTonnage = sumPushVol + sumSitVol + sumPullVol + sumSquatVol + sumPyrVol;
+            const goodPct = totalDays > 0 ? Math.round((goodDays / totalDays) * 100) : 0;
+            const soberPct = totalDays > 0 ? Math.round((noAlcDays / totalDays) * 100) : 0;
+
+            // Distance milestones: ~2,420 km to Key West from Waterdown, ON; 40,075 km around Equator
+            const walkedKm = sumSteps / 1250;
+            const keyWestTargetKm = 2420;
+            const keyWestDoneKm = Math.min(keyWestTargetKm, walkedKm);
+            const keyWestRemKm = Math.max(0, keyWestTargetKm - walkedKm);
+            const keyWestPct = ((walkedKm / keyWestTargetKm) * 100).toFixed(1);
+
+            const equatorTargetKm = 40075;
+            const equatorDoneKm = Math.min(equatorTargetKm, walkedKm);
+            const equatorRemKm = Math.max(0, equatorTargetKm - walkedKm);
+            const equatorPct = ((walkedKm / equatorTargetKm) * 100).toFixed(2);
+
+            const calDelta = sumCalsIn - totalActiveBurn;
+            const scaleDeltaLbs = (firstWeight !== null && latestWeight !== null)
+                ? (latestWeight - firstWeight).toFixed(1)
+                : null;
+
+            if (document.getElementById('labBurnRealityHeadline')) {
+                document.getElementById('labBurnRealityHeadline').innerText = `${totalActiveBurn.toLocaleString()} KCAL (~${avoidedWeightGainLbs} LBS)`;
+            }
+            if (document.getElementById('labBurnRealitySub')) {
+                document.getElementById('labBurnRealitySub').innerText = `Steps (${sumSteps.toLocaleString()} kcal), lifting (${sumLiftBurn.toLocaleString()} kcal), and fasting (${sumFastBonusBurn.toLocaleString()} kcal) gave you roughly a ${avoidedWeightGainLbs} lb cushion!`;
+            }
+
+            if (document.getElementById('labFuelHeadline')) {
+                document.getElementById('labFuelHeadline').innerText = `~${estChickenBreastCals.toLocaleString()} CAL / ~${estChickenBreastProtein.toLocaleString()} PRO EQ.`;
+            }
+            if (document.getElementById('labFuelSub')) {
+                document.getElementById('labFuelSub').innerText = `${sumCalsIn.toLocaleString()} kcal & ${sumProtein.toLocaleString()}g protein equals ~${estChickenBreastCals.toLocaleString()} chicken breast calorie portions (~185 kcal) or ~${estChickenBreastProtein.toLocaleString()} protein portions (~24g).`;
+            }
+
+            if (document.getElementById('labExpeditionHeadline')) {
+                document.getElementById('labExpeditionHeadline').innerText = `${walkedKm.toFixed(1)} KM (${keyWestPct}% KEY WEST)`;
+            }
+            if (document.getElementById('labExpeditionSub')) {
+                document.getElementById('labExpeditionSub').innerText = `${keyWestRemKm.toFixed(1)} km left to Key West (~2,420 km) and ${equatorPct}% around the 40,075 km equator.`;
+            }
+
+            if (document.getElementById('labSobrietyHeadline')) {
+                document.getElementById('labSobrietyHeadline').innerText = `${goodPct}% GOOD // ${soberPct}% NO-ALC`;
+            }
+            if (document.getElementById('labSobrietySub')) {
+                document.getElementById('labSobrietySub').innerText = `${goodDays}/${totalDays} Good Days, ${noAlcDays} clean days, and ${totalTonnage.toLocaleString()} lbs lifted.`;
+            }
+
+            if (document.getElementById('statChickenProteinEq')) {
+                document.getElementById('statChickenProteinEq').innerText = `~${estChickenBreastProtein.toLocaleString()} PROTEIN BREASTS / ~${estChickenBreastCals.toLocaleString()} CAL BREASTS`;
+            }
+            if (document.getElementById('statChickenProteinSub')) {
+                document.getElementById('statChickenProteinSub').innerText = `Totals: ${sumProtein.toLocaleString()}g Protein, ${sumFat.toLocaleString()}g Fat, ${sumCarbs.toLocaleString()}g Carbs.`;
+            }
+
+            if (document.getElementById('statDistanceMilestones')) {
+                document.getElementById('statDistanceMilestones').innerText = `Key West: ${keyWestPct}% | Equator: ${equatorPct}%`;
+            }
+            if (document.getElementById('statDistanceMilestonesSub')) {
+                document.getElementById('statDistanceMilestonesSub').innerText = `Walked ${walkedKm.toFixed(1)} km total (${keyWestRemKm.toFixed(1)} km to Key West; ${equatorRemKm.toFixed(1)} km left around Equator).`;
+            }
+
+            if (document.getElementById('statPoundsDeltaSummary')) {
+                document.getElementById('statPoundsDeltaSummary').innerText = `~${avoidedWeightGainLbs} LBS BURN CUSHION | ${calDelta >= 0 ? '+' : ''}${calDelta.toLocaleString()} KCAL NET`;
+            }
+            if (document.getElementById('statPoundsDeltaSub')) {
+                document.getElementById('statPoundsDeltaSub').innerText = scaleDeltaLbs !== null
+                    ? `Logged weight change in range: ${Number(scaleDeltaLbs) > 0 ? '+' : ''}${scaleDeltaLbs} lbs (${firstWeight} -> ${latestWeight} lbs).`
+                    : `Log daily weigh-ins to track scale delta alongside your ~${avoidedWeightGainLbs} lb burn cushion.`;
+            }
+
+            const scoreBadge = document.getElementById('labScoreBadge');
+            if (scoreBadge) {
+                const compositeScore = Math.min(100, Math.round((goodPct * 0.5) + (soberPct * 0.3) + (totalDays > 0 ? Math.min(20, (workoutDays / totalDays) * 20) : 0)));
+                scoreBadge.innerText = `DISCIPLINE INDEX: ${compositeScore}/100`;
+            }
+
+            const notesOut = [];
+            if (totalDays === 0) {
+                notesOut.push({ color: 'border-gray-700 text-gray-400', text: 'NO LOGS IN SELECTED RANGE: Widen your dates or merge daily entries to light up all 9 pie charts.' });
+            } else {
+                if (goodPct >= 75) {
+                    notesOut.push({ color: 'border-missionGreen text-missionGreen', text: `CONGRATS — HIGH COMMAND: ${goodPct}% Good Days (${goodDays}/${totalDays}). Keep that sunrise cadence rolling toward February 21, 2027.` });
+                } else {
+                    notesOut.push({ color: 'border-missionOrange text-missionOrange', text: `INSTRUCTIVE NUDGE: ${badDays} day(s) fell outside Good Day criteria. Guard your time away from long desk stretches and extra carbs.` });
+                }
+                if (alcDays === 0) {
+                    notesOut.push({ color: 'border-missionTeal text-missionTeal', text: `ZERO-ALCOHOL STREAK UNBROKEN: ${noAlcDays} straight clean day(s) — liver recovery, sleep quality, and cash savings stay intact.` });
+                } else {
+                    const soberAvgSteps = cohorts.sober.days ? Math.round(cohorts.sober.steps / cohorts.sober.days) : 0;
+                    const breachAvgSteps = cohorts.breach.days ? Math.round(cohorts.breach.steps / cohorts.breach.days) : 0;
+                    notesOut.push({ color: 'border-missionOrange text-missionOrange', text: `COMPARATIVE SNAPSHOT: No-Alc days averaged ${soberAvgSteps.toLocaleString()} steps vs. ${breachAvgSteps.toLocaleString()} on breach days.` });
+                }
+                notesOut.push({ color: 'border-missionPurple text-missionPurple', text: `EXPEDITION & FUEL: You've covered ${walkedKm.toFixed(1)} km (${keyWestPct}% to Key West) and logged ~${estChickenBreastCals.toLocaleString()} chicken-breast-calorie equivalents.` });
+                notesOut.push({ color: 'border-missionGreen text-missionGreen', text: `TONNAGE & BURN EDGE: ${totalTonnage.toLocaleString()} lbs lifted and ${totalActiveBurn.toLocaleString()} active kcal burned (~${avoidedWeightGainLbs} lbs cushion).` });
+            }
+
+            const commList = document.getElementById('labCommentaryList');
+            if (commList) {
+                commList.innerHTML = notesOut.map(n => `<div class="bg-black/60 border-l-2 ${n.color} p-3 rounded-sm leading-relaxed">${n.text}</div>`).join('');
+            }
+
+            if (document.getElementById('labGoodBadNote')) document.getElementById('labGoodBadNote').innerText = `${goodDays}G / ${badDays}B`;
+            if (document.getElementById('labAlcPieNote')) document.getElementById('labAlcPieNote').innerText = `${noAlcDays} Clean / ${alcDays} Alc`;
+            if (document.getElementById('labWorkoutPieNote')) document.getElementById('labWorkoutPieNote').innerText = `${workoutDays} Active / ${restDays} Off`;
+            if (document.getElementById('labPoundagePieNote')) document.getElementById('labPoundagePieNote').innerText = `${(totalTonnage / 1000).toFixed(1)}k lbs`;
+            if (document.getElementById('labMacroPieNote')) document.getElementById('labMacroPieNote').innerText = `${(sumProtein + sumFat + sumCarbs).toLocaleString()}g`;
+            if (document.getElementById('labTierPieNote')) document.getElementById('labTierPieNote').innerText = `${totalDays}d`;
+            if (document.getElementById('labKeyWestPieNote')) document.getElementById('labKeyWestPieNote').innerText = `${keyWestPct}%`;
+            if (document.getElementById('labEquatorPieNote')) document.getElementById('labEquatorPieNote').innerText = `${equatorPct}%`;
+            if (document.getElementById('labCalsVsBurnPieNote')) document.getElementById('labCalsVsBurnPieNote').innerText = `${sumCalsIn} vs ${totalActiveBurn}`;
+
+            const pieBaseOpts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 10, family: 'monospace' }, boxWidth: 12 } }
+                }
+            };
+
+            createOrUpdateLabChart('pieGoodBad', 'pieGoodBadChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Good Days (Clean + Active)', 'Bad / Breach Days'],
+                    datasets: [{ data: [goodDays, badDays], backgroundColor: ['#00FF00', '#FF3B30'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieAlcohol', 'pieAlcoholChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Zero Alcohol (Clean)', 'Alcohol Logged'],
+                    datasets: [{ data: [noAlcDays, alcDays], backgroundColor: ['#00FFFF', '#FF9F00'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieWorkoutDays', 'pieWorkoutDaysChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Workout / Rep Days', 'No-Workout Days'],
+                    datasets: [{ data: [workoutDays, restDays], backgroundColor: ['#FF9F00', '#374151'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('piePoundage', 'piePoundageChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Lifts'],
+                    datasets: [{
+                        data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol],
+                        backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#3B82F6'],
+                        borderColor: '#050505',
+                        borderWidth: 2
+                    }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieMacroMix', 'pieMacroMixChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Protein (g)', 'Fat (g)', 'Carbs (g)'],
+                    datasets: [{ data: [sumProtein, sumFat, sumCarbs], backgroundColor: ['#FF4D6D', '#FF9F00', '#FACC15'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieCarnivoreTier', 'pieCarnivoreTierChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Strict Carnivore (<=30g C)', 'Low-Carb (<=35g C)', 'Higher Carb / Non-Carn'],
+                    datasets: [{ data: [carnivoreDays, ketoCleanDays, highCarbOrNonCarnDays], backgroundColor: ['#B026FF', '#10B981', '#F97316'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieKeyWest', 'pieKeyWestChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Walked to Key West (km)', 'Remaining to Key West (km)'],
+                    datasets: [{ data: [Number(keyWestDoneKm.toFixed(1)), Number(keyWestRemKm.toFixed(1))], backgroundColor: ['#10B981', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieEquator', 'pieEquatorChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Equator Covered (km)', 'Remaining Around Earth (km)'],
+                    datasets: [{ data: [Number(equatorDoneKm.toFixed(1)), Number(equatorRemKm.toFixed(1))], backgroundColor: ['#38BDF8', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            createOrUpdateLabChart('pieCalsVsBurn', 'pieCalsVsBurnChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Food Calories In (kcal)', 'Active Burned (kcal)'],
+                    datasets: [{ data: [sumCalsIn, totalActiveBurn], backgroundColor: ['#FF9F00', '#00FFFF'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieBaseOpts
+            });
+
+            const barBaseOpts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10, family: 'monospace' } } },
+                    y: { grid: { color: '#1f2937' }, ticks: { color: '#d1d5db', font: { size: 10, family: 'monospace' } }, beginAtZero: true }
+                },
+                plugins: {
+                    legend: { labels: { color: '#e5e7eb', font: { size: 10, family: 'monospace' } } }
+                }
+            };
+
+            createOrUpdateLabChart('barExercisePoundage', 'barExercisePoundageChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Sets'],
+                    datasets: [{
+                        label: 'Volume Lifted (lbs)',
+                        data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol],
+                        backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#38BDF8']
+                    }]
+                },
+                options: barBaseOpts
+            });
+
+            const avgCalsGood = cohorts.good.days ? Math.round(cohorts.good.cals / cohorts.good.days) : 0;
+            const avgCalsBad = cohorts.bad.days ? Math.round(cohorts.bad.cals / cohorts.bad.days) : 0;
+            const avgStepsGood = cohorts.good.days ? Math.round(cohorts.good.steps / cohorts.good.days) : 0;
+            const avgStepsBad = cohorts.bad.days ? Math.round(cohorts.bad.steps / cohorts.bad.days) : 0;
+
+            createOrUpdateLabChart('barCrossRefDayType', 'barCrossRefDayTypeChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Good Days Avg', 'Bad / Breach Days Avg'],
+                    datasets: [
+                        { label: 'Avg Calories In', data: [avgCalsGood, avgCalsBad], backgroundColor: '#10B981' },
+                        { label: 'Avg Steps', data: [avgStepsGood, avgStepsBad], backgroundColor: '#00FFFF' }
+                    ]
+                },
+                options: barBaseOpts
+            });
+
+            createOrUpdateLabChart('barFoodFuelChart', 'barFoodFuelChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Total Cals In', 'Total Protein (g)', 'Total Fat (g)', 'Est. Chicken Breast Eq.'],
+                    datasets: [{
+                        label: 'Fuel & Nutrition Totals',
+                        data: [sumCalsIn, sumProtein, sumFat, estChickenBreastCals],
+                        backgroundColor: ['#FF9F00', '#F43F5E', '#A855F7', '#00FF00']
+                    }]
+                },
+                options: barBaseOpts
+            });
+
+            createOrUpdateLabChart('barBurnBreakdownChart', 'barBurnBreakdownChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Step Burn (kcal)', 'Workout Burn (kcal)', 'Fasting Boost (kcal)', 'Combined Active Burn'],
+                    datasets: [{
+                        label: 'Calories Burned (kcal)',
+                        data: [sumStepBurn, sumLiftBurn, sumFastBonusBurn, totalActiveBurn],
+                        backgroundColor: ['#00FFFF', '#FF9F00', '#B026FF', '#00FF00']
+                    }]
+                },
+                options: barBaseOpts
+            });
+
+            const tbody = document.getElementById('labCrossRefTableBody');
+            if (tbody) {
+                const mkRow = (label, c, note) => {
+                    const avgC = c.days ? Math.round(c.cals / c.days).toLocaleString() : '0';
+                    const avgS = c.days ? Math.round(c.steps / c.days).toLocaleString() : '0';
+                    return `<tr><td class="py-2 pr-4 font-bold text-white">${label}</td><td class="py-2 px-3">${c.days}</td><td class="py-2 px-3 text-missionGreen">${avgC} kcal</td><td class="py-2 px-3 text-missionTeal">${avgS}</td><td class="py-2 px-3 text-missionOrange">${c.vol.toLocaleString()} lbs</td><td class="py-2 pl-3 text-gray-400">${note}</td></tr>`;
+                };
+                tbody.innerHTML = [
+                    mkRow('Good Days', cohorts.good, 'No Alc + Clean Fuel + >=5km or Lift'),
+                    mkRow('Bad / Breach Days', cohorts.bad, 'Missed protocol, alcohol breach, or low activity'),
+                    mkRow('Zero-Alcohol Days', cohorts.sober, 'Alcohol-free days supporting recovery & savings'),
+                    mkRow('Alcohol Breach Days', cohorts.breach, 'Days with alcohol units logged'),
+                    mkRow('Workout / Rep Days', cohorts.lifted, 'Days recording lifting or bodyweight reps')
+                ].join('');
+            }
+        }
+
         /* --- CSV EXPORT --- */
         function exportCSV() {
             const m = getActiveMission();
@@ -3283,5 +4236,4 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
             AudioEngine.playChirp();
         }
     </script>
-</body>
-</html>
+</body></html>
