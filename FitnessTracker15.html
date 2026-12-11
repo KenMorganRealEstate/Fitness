@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CRUISE MISSION CONTROL V5.1 (ULTIMATE OMNI-PROTOCOL)</title>
+    <title>CRUISE MISSION CONTROL V5.3 (UNIFIED ICS + TIME & IMPACT ENGINE + 15-PIE LAB)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -150,7 +150,7 @@
                 <button type="button" onclick="closePasteMergeModal()" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
             <p class="text-xs text-gray-400 font-mono leading-relaxed">
-                Paste a single-day JSON object (<span class="text-missionTeal">{"date":"2026-12-11",...}</span>), a JSON array of days (<span class="text-missionTeal">[ {...}, {...} ]</span>), or a multi-day object (<span class="text-missionTeal">{"entries":[ ... ]}</span>). Matching dates accumulate stats; new dates are added.
+                Paste a single-day JSON object (<span class="text-missionTeal">{"date":"2026-12-11",...}</span>), a JSON array of days (<span class="text-missionTeal">[ {...}, {...} ]</span>), or a multi-day object (<span class="text-missionTeal">{"entries":[ ... ]}</span>). Supports optional <span class="text-missionPurple">timeBlocks</span> arrays and preserves backward compatibility with older JSON files.
             </p>
             <textarea id="pasteJsonInput" rows="10" class="mission-input text-xs leading-relaxed" placeholder="Paste JSON here..."></textarea>
             <div class="flex flex-wrap justify-end gap-3 pt-2">
@@ -246,7 +246,7 @@
                     <i data-lucide="ship" class="w-8 h-8 text-missionTeal"></i>
                 </div>
                 <div class="flex-grow">
-                    <div class="text-xs font-bold text-gray-500 uppercase tracking-[0.3em] mb-1">ULTIMATE PROTOCOL (V5.1)</div>
+                    <div class="text-xs font-bold text-gray-500 uppercase tracking-[0.3em] mb-1">ULTIMATE PROTOCOL (V5.3)</div>
                     <select id="missionSelector" onchange="switchMission()" onmouseenter="AudioEngine.playHover()" class="bg-transparent font-black text-xl md:text-3xl text-white uppercase tracking-widest outline-none cursor-pointer hover:text-missionOrange transition w-full">
                     </select>
                 </div>
@@ -316,11 +316,14 @@
             </div>
         </div>
 
-        <!-- Top Navigation Tab Bar: Mission Control vs. Visual Analytics -->
+        <!-- Top Navigation Tab Bar: Mission Control vs. Time & Impact Lab vs. 15-Pie Analytics Lab -->
         <div class="glass-panel p-3 border-b-2 border-missionPurple flex flex-wrap justify-between items-center gap-3">
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="tabBtnMission" onclick="switchTopTab('mission')" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-missionTeal text-black font-black text-xs py-2.5 px-5 tracking-wider">
                     🚀 MISSION CONTROL
+                </button>
+                <button type="button" id="tabBtnTime" onclick="switchTopTab('time')" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-900 text-missionOrange border border-missionOrange/60 font-black text-xs py-2.5 px-5 tracking-wider">
+                    ⏱️ TIME &amp; IMPACT ENGINE
                 </button>
                 <button type="button" id="tabBtnAnalytics" onclick="switchTopTab('analytics')" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-900 text-missionPurple border border-missionPurple/60 font-black text-xs py-2.5 px-5 tracking-wider">
                     📊 GRAPHICS &amp; ANALYTICS LAB (15 PIES)
@@ -421,7 +424,7 @@
                 <!-- DAILY LOG OMNI -->
                 <div class="glass-panel">
                     <div class="bg-missionTeal/10 p-3 flex justify-between items-center px-5 border-b border-missionTeal/20">
-                        <span class="text-sm md:text-base font-bold text-missionTeal uppercase tracking-widest">DAILY LOG V5.1 OMNI</span>
+                        <span class="text-sm md:text-base font-bold text-missionTeal uppercase tracking-widest">DAILY LOG V5.3 OMNI</span>
                         <i data-lucide="database" class="w-5 h-5 text-missionTeal"></i>
                     </div>
                     <div class="p-5 space-y-5">
@@ -626,6 +629,21 @@
                             placeholder="Log intel notes..."
                             rows="2"
                             oninput="autoExpand(this)"></textarea>
+
+                        <!-- Daily Time Blocks Summary Strip -->
+                        <div class="bg-black/60 border border-missionOrange/40 p-3 rounded-sm mt-3 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-[10px] font-bold text-missionOrange uppercase tracking-widest flex items-center gap-1.5">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> DAY TIME BLOCKS (<span id="dailyTimeTotalBadge">0.0h LOGGED</span>)
+                                </span>
+                                <button type="button" onclick="switchTopTab('time')" class="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-missionOrange/20 text-missionOrange border border-missionOrange/50 hover:bg-missionOrange hover:text-black transition">
+                                    + LOG / BRAIN DUMP TIME
+                                </button>
+                            </div>
+                            <div id="dailyTimeBlocksPreview" class="text-[11px] font-mono text-gray-400">
+                                No timed blocks logged for this date (24.0h unaccounted).
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1116,6 +1134,8 @@
         <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mt-8">
             <button type="button" onclick="syncGoogle()" onmouseenter="AudioEngine.playHover()" class="md:col-span-2 btn-sci bg-blue-900/50 text-blue-200 border border-blue-800 py-4 text-[10px] md:text-xs font-bold tracking-wider">SYNC CALENDAR</button>
             <button type="button" onclick="exportFullICS()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-800 text-gray-300 border border-gray-600 py-4 text-[10px] md:text-xs font-bold tracking-wider">EXPORT ICS</button>
+            <button type="button" onclick="exportSingleDayICS()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-orange-950/70 text-missionOrange border border-missionOrange/50 py-4 text-[10px] md:text-xs font-bold tracking-wider">DAY .ICS</button>
+            <button type="button" onclick="exportTimeBlocksOnlyICS()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-purple-950/60 text-missionPurple border border-missionPurple/50 py-4 text-[10px] md:text-xs font-bold tracking-wider">TIME .ICS</button>
             <button type="button" onclick="exportCSV()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 py-4 font-mono font-bold text-[10px] md:text-xs tracking-wider">EXPORT .CSV</button>
             <button type="button" onclick="exportJSON()" onmouseenter="AudioEngine.playHover()" class="btn-sci bg-gray-800 text-missionGreen border border-missionGreen/50 py-4 text-[10px] md:text-xs font-bold tracking-wider">BACKUP JSON</button>
             <label class="btn-sci bg-gray-800 text-missionTeal border border-missionTeal/50 py-4 text-[10px] md:text-xs font-bold flex justify-center items-center cursor-pointer hover:bg-gray-700 tracking-wider">
@@ -1129,7 +1149,220 @@
         </div>
         <!-- END TAB 1: MISSION CONTROL VIEW -->
 
-        <!-- TAB 2: GRAPHICS & ANALYTICS LAB -->
+        <!-- TAB 2: TIME & IMPACT ENGINE (V5.3 UPGRADED) -->
+        <div id="timeTrackingTabView" class="hidden space-y-8">
+            <!-- Header + One-Click Quick Date & Category Filters -->
+            <div class="glass-panel p-5 border-t-4 border-missionOrange space-y-4">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-missionOrange uppercase tracking-[0.25em]">FRICTIONLESS TIME BRAIN-DUMP, MULTI-DAY LINES &amp; COURSE-CORRECTION ENGINE</div>
+                        <h2 class="text-xl md:text-2xl font-black text-white mt-1 tracking-tight">TIMED BLOCKS, MULTI-DAY ACTIVITY TIMELINE &amp; HEALTH IMPACT</h2>
+                        <p id="timeRangeSummary" class="text-xs text-gray-400 font-mono mt-1">SCOPE: ALL LOGGED TIME DAYS</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportSingleDayICS()" class="btn-sci bg-orange-950 text-missionOrange border border-missionOrange/60 py-2 px-3 text-xs font-bold">DAY .ICS</button>
+                        <button type="button" onclick="exportTimeBlocksOnlyICS()" class="btn-sci bg-purple-950 text-missionPurple border border-missionPurple/60 py-2 px-3 text-xs font-bold">TIME-ONLY .ICS</button>
+                        <button type="button" onclick="exportFullICS()" class="btn-sci bg-missionTeal text-black py-2 px-3 text-xs font-black">UNIFIED .ICS</button>
+                    </div>
+                </div>
+
+                <!-- One-Click Date Preset Pills + Category Filter -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-800">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase mr-1">QUICK RANGE:</span>
+                        <button type="button" onclick="setTimePreset('all')" class="px-2.5 py-1 rounded bg-gray-900 text-missionTeal border border-missionTeal/40 text-[10px] font-mono font-bold hover:bg-missionTeal hover:text-black transition">ALL TIME</button>
+                        <button type="button" onclick="setTimePreset('today')" class="px-2.5 py-1 rounded bg-gray-900 text-white border border-gray-700 text-[10px] font-mono font-bold hover:border-missionOrange transition">TODAY</button>
+                        <button type="button" onclick="setTimePreset('yesterday')" class="px-2.5 py-1 rounded bg-gray-900 text-white border border-gray-700 text-[10px] font-mono font-bold hover:border-missionOrange transition">YESTERDAY</button>
+                        <button type="button" onclick="setTimePreset('4dtest')" class="px-2.5 py-1 rounded bg-gray-900 text-missionPurple border border-missionPurple/50 text-[10px] font-mono font-bold hover:bg-missionPurple hover:text-white transition">DEC 11-14 TEST</button>
+                        <button type="button" onclick="setTimePreset('last7')" class="px-2.5 py-1 rounded bg-gray-900 text-missionGreen border border-missionGreen/40 text-[10px] font-mono font-bold hover:bg-missionGreen hover:text-black transition">LAST 7D</button>
+                        <button type="button" onclick="setTimePreset('selected')" class="px-2.5 py-1 rounded bg-gray-900 text-missionOrange border border-missionOrange/50 text-[10px] font-mono font-bold hover:bg-missionOrange hover:text-black transition">SELECTED DAY</button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-[10px] text-gray-400 font-bold uppercase">CATEGORY:</label>
+                        <select id="timeCategoryFilterSelect" onchange="refreshTimeLab()" class="bg-black border border-gray-700 text-missionTeal text-xs px-2 py-1 font-mono"></select>
+                        <label class="text-[10px] text-gray-400 font-bold uppercase ml-1">FROM:</label>
+                        <input type="date" id="timeStartDate" onchange="refreshTimeLab()" class="bg-black border border-gray-700 text-missionTeal text-xs px-2 py-1 font-mono">
+                        <label class="text-[10px] text-gray-400 font-bold uppercase">TO:</label>
+                        <input type="date" id="timeEndDate" onchange="refreshTimeLab()" class="bg-black border border-gray-700 text-missionOrange text-xs px-2 py-1 font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health & Well-Being Course-Correction Nudges Banner -->
+            <div class="glass-panel p-5 border-l-4 border-missionGreen space-y-3">
+                <div class="flex flex-wrap justify-between items-center border-b border-gray-800 pb-2 gap-2">
+                    <h3 class="text-xs font-black text-missionGreen uppercase tracking-widest">🧭 HEALTH &amp; WELL-BEING COURSE-CORRECTION NUDGES</h3>
+                    <span id="timeBalanceBadge" class="text-xs font-mono font-bold text-missionTeal">BALANCE: --</span>
+                </div>
+                <div id="timeNudgesList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono"></div>
+            </div>
+
+            <!-- Brain-Dump Parser & Manual Block Entry Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left 6 Cols: Natural Language Brain-Dump Parser -->
+                <div class="lg:col-span-6 glass-panel p-5 border-l-4 border-missionPurple space-y-4">
+                    <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                        <h3 class="text-xs font-black text-missionPurple uppercase tracking-widest">🎙️ VOICE / TEXT BRAIN-DUMP PARSER</h3>
+                        <span class="text-[10px] font-mono text-gray-400">TARGET DATE: <span id="timeTargetDateDisplay" class="text-missionTeal font-bold">--</span></span>
+                    </div>
+                    <p class="text-xs text-gray-400 font-mono leading-relaxed">
+                        Dictate or paste a recap (e.g., <span class="text-missionTeal">"From 10:00 am till noon I was raking leaves today—felt like a good workout. Then 1:30 pm to 3:15 pm on the computer building a virtual pinball table."</span>) to parse into timed blocks with category, detail note, and Fitness / Mind / Well-Being impacts.
+                    </p>
+                    <textarea id="timeBrainDumpInput" rows="4" class="mission-input text-xs leading-relaxed" placeholder="Type or paste your day recap here..."></textarea>
+                    <div class="flex flex-wrap gap-2 justify-end">
+                        <button type="button" onclick="document.getElementById('timeBrainDumpInput').value=''" class="btn-sci bg-gray-800 text-gray-300 font-bold py-2 px-4 text-xs">CLEAR</button>
+                        <button type="button" onclick="parseBrainDumpText()" class="btn-sci bg-missionPurple text-white font-black py-2 px-5 text-xs">PARSE &amp; ADD BLOCKS</button>
+                    </div>
+                </div>
+
+                <!-- Right 6 Cols: Quick Add Block + Custom Category Creator -->
+                <div class="lg:col-span-6 glass-panel p-5 border-l-4 border-missionTeal space-y-4">
+                    <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                        <h3 class="text-xs font-black text-missionTeal uppercase tracking-widest">➕ ADD SINGLE BLOCK &amp; CUSTOM CATEGORIES</h3>
+                        <span class="text-[10px] font-mono text-gray-400">10 STARTER + UNLIMITED CUSTOM</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="text-[9px] text-gray-400 font-bold block mb-1">START TIME</label>
+                            <input type="time" id="tbStart" value="09:00" class="mission-input text-xs">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-gray-400 font-bold block mb-1">END TIME</label>
+                            <input type="time" id="tbEnd" value="10:30" class="mission-input text-xs">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="text-[9px] text-gray-400 font-bold block mb-1">CATEGORY</label>
+                            <select id="tbCategorySelect" onchange="syncDefaultImpactsFromCategory()" class="mission-input text-xs font-bold"></select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[9px] text-gray-400 font-bold block mb-1">ACTIVITY DETAIL / SPECIFIC NOTE</label>
+                        <input type="text" id="tbDetailInput" class="mission-input text-xs" placeholder="e.g., VPX Mata Hari table setup, or Raking leaves — solid workout">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-[9px] text-missionGreen font-bold block mb-1">FITNESS IMPACT (-2 to +3)</label>
+                            <input type="number" id="tbFitImpact" min="-2" max="3" step="1" value="1" class="mission-input text-center text-xs text-missionGreen">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-missionTeal font-bold block mb-1">MIND IMPACT (-2 to +3)</label>
+                            <input type="number" id="tbMindImpact" min="-2" max="3" step="1" value="2" class="mission-input text-center text-xs text-missionTeal">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-missionPurple font-bold block mb-1">WELL-BEING (-2 to +3)</label>
+                            <input type="number" id="tbWellImpact" min="-2" max="3" step="1" value="1" class="mission-input text-center text-xs text-missionPurple">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+                        <div class="flex items-center gap-1.5 flex-grow max-w-sm">
+                            <input type="text" id="newCustomCatInput" class="mission-input text-xs py-1.5" placeholder="New custom category name...">
+                            <button type="button" onclick="addCustomTimeCategory()" class="btn-sci bg-gray-800 text-missionTeal border border-missionTeal/50 py-1.5 px-3 text-[10px] font-bold whitespace-nowrap">+ CAT</button>
+                        </div>
+                        <button type="button" onclick="addManualTimeBlock()" class="btn-sci bg-missionTeal text-black font-black py-2 px-5 text-xs">ADD TIME BLOCK</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Day Activity Lines Chart (Stacked Activity Lines / Bars Across Days) -->
+            <div class="glass-panel p-5 border-l-4 border-missionTeal space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h3 class="text-xs font-black text-missionTeal uppercase tracking-widest">📈 MULTI-DAY ACTIVITY LINES (HOURS PER CATEGORY ACROSS DAYS)</h3>
+                        <p class="text-[10px] text-gray-400 font-mono">Shows how each day's logged hours distribute across categories over time</p>
+                    </div>
+                    <span id="activityLinesMeta" class="text-[10px] font-mono text-missionOrange font-bold">--</span>
+                </div>
+                <div class="relative h-[340px] w-full"><canvas id="lineMultiDayActivityChart"></canvas></div>
+            </div>
+
+            <!-- Day-by-Day Visual Timeline Strip (24h Hour-of-Day Bars) -->
+            <div class="glass-panel p-5 border-l-4 border-missionPurple space-y-3">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                    <h3 class="text-xs font-black text-missionPurple uppercase tracking-widest">🗓️ DAY-BY-DAY TIMELINE STRIP (WHERE EACH DAY'S HOURS WENT)</h3>
+                    <span class="text-[10px] font-mono text-gray-400">24H DAY BAR (ACCOUNTED VS. UNACCOUNTED)</span>
+                </div>
+                <div id="dayTimelineStripContainer" class="space-y-3 font-mono text-xs"></div>
+            </div>
+
+            <!-- Selected Day Logged Time Blocks Table -->
+            <div class="glass-panel p-5 border-l-4 border-missionOrange space-y-3">
+                <div class="flex flex-wrap justify-between items-center border-b border-gray-800 pb-2 gap-2">
+                    <h3 class="text-xs font-black text-missionOrange uppercase tracking-widest">
+                        SELECTED DAY TIMELINE (<span id="selectedDayTimelineDate">--</span>)
+                    </h3>
+                    <div class="text-xs font-mono">
+                        <span class="text-missionTeal font-bold" id="selectedDayAccountedHrs">0.00 hrs logged</span>
+                        <span class="text-gray-600 mx-2">|</span>
+                        <span class="text-gray-400" id="selectedDayUnaccountedHrs">24.00 hrs unaccounted</span>
+                    </div>
+                </div>
+                <div id="selectedDayBlocksList" class="space-y-2 font-mono text-xs"></div>
+            </div>
+
+            <!-- Impact & Unaccounted-Time KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 font-mono">
+                <div class="glass-panel p-4 border-l-4 border-missionTeal">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">ACCOUNTED VS. UNACCOUNTED TIME</div>
+                    <div id="kpiTimeAccounted" class="text-lg font-black text-missionTeal mt-1">--</div>
+                    <div id="kpiTimeAccountedSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionGreen">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">FITNESS IMPACT SCORE</div>
+                    <div id="kpiFitScore" class="text-lg font-black text-missionGreen mt-1">--</div>
+                    <div id="kpiFitSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionPurple">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">MIND-ENHANCING SCORE</div>
+                    <div id="kpiMindScore" class="text-lg font-black text-missionPurple mt-1">--</div>
+                    <div id="kpiMindSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+                <div class="glass-panel p-4 border-l-4 border-missionOrange">
+                    <div class="text-[10px] text-gray-400 uppercase font-bold">WELL-BEING &amp; BALANCE SCORE</div>
+                    <div id="kpiWellScore" class="text-lg font-black text-missionOrange mt-1">--</div>
+                    <div id="kpiWellSub" class="text-xs text-gray-400 mt-1">--</div>
+                </div>
+            </div>
+
+            <!-- Time Charts Grid (3 Pie Charts + 1 Bar Chart) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-panel p-4 border-t-2 border-missionOrange flex flex-col justify-between h-[360px]">
+                    <div>
+                        <div class="text-xs font-bold text-missionOrange uppercase tracking-wider">HOURS BY CATEGORY (ACCOUNTED)</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Excludes skipped days &amp; unaccounted gaps</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieTimeByCategoryChart"></canvas></div>
+                </div>
+
+                <div class="glass-panel p-4 border-t-2 border-missionTeal flex flex-col justify-between h-[360px]">
+                    <div>
+                        <div class="text-xs font-bold text-missionTeal uppercase tracking-wider">ACCOUNTED VS. UNACCOUNTED HOURS</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Only across days with at least 1 logged block</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieAccountedVsUnaccountedChart"></canvas></div>
+                </div>
+
+                <div class="glass-panel p-4 border-t-2 border-missionGreen flex flex-col justify-between h-[360px]">
+                    <div>
+                        <div class="text-xs font-bold text-missionGreen uppercase tracking-wider">ENERGY IMPACT WEIGHT (FIT / MIND / WELL-BEING)</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Positive weighted impact points across logged blocks</div>
+                    </div>
+                    <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieImpactDimensionsChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="glass-panel p-4 border-l-4 border-missionPurple h-[330px] flex flex-col">
+                <div class="text-xs font-bold text-missionPurple uppercase tracking-wider mb-2">CATEGORY HOURS &amp; NET IMPACT BREAKDOWN</div>
+                <div class="relative flex-grow min-h-0"><canvas id="barTimeCategoryImpactChart"></canvas></div>
+            </div>
+        </div>
+        <!-- END TAB 2: TIME & IMPACT ENGINE (V5.3 UPGRADED) -->
+
+        <!-- TAB 3: GRAPHICS & ANALYTICS LAB -->
         <div id="analyticsTabView" class="hidden space-y-8">
             <!-- Date Filter & Quick Range Controls -->
             <div class="glass-panel p-5 border-t-4 border-missionPurple flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -1195,7 +1428,6 @@
 
             <!-- PIE & DOUGHNUT CHARTS GRID (15 Colorful Charts!) -->
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                <!-- 1. Good vs Bad -->
                 <div class="glass-panel p-4 border-t-2 border-missionGreen flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1207,7 +1439,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieGoodBadChart"></canvas></div>
                 </div>
 
-                <!-- 2. Zero Alc vs Alc -->
                 <div class="glass-panel p-4 border-t-2 border-missionTeal flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1219,7 +1450,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieAlcoholChart"></canvas></div>
                 </div>
 
-                <!-- 3. Workout vs Non-Workout -->
                 <div class="glass-panel p-4 border-t-2 border-missionOrange flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1231,7 +1461,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieWorkoutDaysChart"></canvas></div>
                 </div>
 
-                <!-- 4. Poundage Share by Exercise -->
                 <div class="glass-panel p-4 border-t-2 border-missionPurple flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1243,7 +1472,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="piePoundageChart"></canvas></div>
                 </div>
 
-                <!-- 5. Macro Gram Mix -->
                 <div class="glass-panel p-4 border-t-2 border-pink-500 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1255,7 +1483,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieMacroMixChart"></canvas></div>
                 </div>
 
-                <!-- 6. Carnivore Tier Breakdown -->
                 <div class="glass-panel p-4 border-t-2 border-yellow-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1267,7 +1494,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieCarnivoreTierChart"></canvas></div>
                 </div>
 
-                <!-- 7. Steps to Key West (~2,420 km from Waterdown, ON) -->
                 <div class="glass-panel p-4 border-t-2 border-emerald-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1279,7 +1505,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieKeyWestChart"></canvas></div>
                 </div>
 
-                <!-- 8. Around-the-World Equator (~40,075 km) -->
                 <div class="glass-panel p-4 border-t-2 border-sky-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1291,7 +1516,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieEquatorChart"></canvas></div>
                 </div>
 
-                <!-- 9. Calories In vs. Active Burned -->
                 <div class="glass-panel p-4 border-t-2 border-amber-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1303,7 +1527,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieCalsVsBurnChart"></canvas></div>
                 </div>
 
-                <!-- 10. NEW PIE: Goal Weight Countdown (Pounds Lost vs Remaining) -->
                 <div class="glass-panel p-4 border-t-2 border-lime-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1315,7 +1538,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieGoalLbsChart"></canvas></div>
                 </div>
 
-                <!-- 11. NEW PIE: Pyramid Muscle-Group Split (Chest / Shoulders / Back / Biceps) -->
                 <div class="glass-panel p-4 border-t-2 border-cyan-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1327,7 +1549,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="piePyramidMusclesChart"></canvas></div>
                 </div>
 
-                <!-- 12. NEW PIE: Total Rep Count Share by Movement -->
                 <div class="glass-panel p-4 border-t-2 border-fuchsia-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1339,7 +1560,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieRepShareChart"></canvas></div>
                 </div>
 
-                <!-- 13. NEW PIE: Fasting & Autophagy Window Split -->
                 <div class="glass-panel p-4 border-t-2 border-violet-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1351,7 +1571,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieFastingSplitChart"></canvas></div>
                 </div>
 
-                <!-- 14. NEW PIE: Cravings Defeated vs. Breach Drinks -->
                 <div class="glass-panel p-4 border-t-2 border-rose-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1363,7 +1582,6 @@
                     <div class="relative flex-grow min-h-0 mt-2"><canvas id="pieCravingsVsBreachChart"></canvas></div>
                 </div>
 
-                <!-- 15. NEW PIE: 100-Elephant Tonnage Milestone (1,400,000 lbs) -->
                 <div class="glass-panel p-4 border-t-2 border-indigo-400 flex flex-col justify-between h-[390px]">
                     <div>
                         <div class="flex justify-between items-center">
@@ -1436,7 +1654,7 @@
                 </table>
             </div>
         </div>
-        <!-- END TAB 2: GRAPHICS & ANALYTICS LAB -->
+        <!-- END TAB 3: GRAPHICS & ANALYTICS LAB -->
 
     </div>
 
@@ -1707,6 +1925,7 @@
             entries: [], 
             missions: [], 
             activeMissionId: null, 
+            customTimeCategories: [],
             filter: {start:null, end:null}, 
             currentEntry: {}, 
             imgIndex: 0, 
@@ -1887,11 +2106,14 @@
             const savedE = localStorage.getItem('cruiseMissionData'); 
             const savedM = localStorage.getItem('cruiseMissionGoals'); 
             const savedId = localStorage.getItem('cruiseMissionActiveId');
+            const savedCustomCats = localStorage.getItem('cruiseMissionCustomTimeCats');
             appState.entries = savedE ? JSON.parse(savedE) : []; 
             appState.missions = savedM ? JSON.parse(savedM) : [JSON.parse(JSON.stringify(DEFAULT_MISSION))];
+            appState.customTimeCategories = savedCustomCats ? JSON.parse(savedCustomCats) : [];
             const found = appState.missions.find(m => m.id === parseInt(savedId)); 
             appState.activeMissionId = found ? found.id : appState.missions[0].id;
-            populateMissionSelector(); 
+            populateMissionSelector();
+            populateTimeCategorySelect();
             resetFilter();
         }
 
@@ -1899,6 +2121,7 @@
             localStorage.setItem('cruiseMissionData', JSON.stringify(appState.entries)); 
             localStorage.setItem('cruiseMissionGoals', JSON.stringify(appState.missions)); 
             localStorage.setItem('cruiseMissionActiveId', appState.activeMissionId);
+            localStorage.setItem('cruiseMissionCustomTimeCats', JSON.stringify(appState.customTimeCategories || []));
             if(!silent) {
                 AudioEngine.playChirp();
             }
@@ -2097,7 +2320,7 @@
                 document.getElementById('inpPullups').value = entry.pullups || "";
                 document.getElementById('inpSquats').value = entry.squats || "";
 
-                appState.currentEntry = {...entry}; 
+                appState.currentEntry = { ...entry, timeBlocks: Array.isArray(entry.timeBlocks) ? [...entry.timeBlocks] : [] }; 
             } else {
                 document.getElementById('inpWeight').value = ""; 
                 document.getElementById('inpNotes').value = "";
@@ -2137,12 +2360,17 @@
                     routineChest: false, 
                     routineShoulders: false, 
                     routineBack: false, 
-                    routineBiceps: false
+                    routineBiceps: false,
+                    timeBlocks: []
                 };
             }
             renderChecklist(); 
             renderRoutines(); 
             calcMetabolics();
+            renderDailyTimePreview();
+            if (typeof currentTopTab !== 'undefined' && currentTopTab === 'time') {
+                refreshTimeLab();
+            }
         }
 
         function saveEntry() {
@@ -2179,7 +2407,8 @@
                 pushups: parseInt(document.getElementById('inpPushups').value) || 0, 
                 situps: parseInt(document.getElementById('inpSitups').value) || 0, 
                 pullups: parseInt(document.getElementById('inpPullups').value) || 0, 
-                squats: parseInt(document.getElementById('inpSquats').value) || 0
+                squats: parseInt(document.getElementById('inpSquats').value) || 0,
+                timeBlocks: Array.isArray(appState.currentEntry.timeBlocks) ? appState.currentEntry.timeBlocks : []
             };
             
             if(entry.alcohol === true) {
@@ -2628,6 +2857,7 @@ if(document.getElementById('total-walk-burn')) {
             }
 
             if (currentTopTab === 'analytics') refreshAnalyticsLab();
+            if (currentTopTab === 'time') refreshTimeLab();
         }
 
         /* --- STREAMING_CHUNK:Running Visual Analytics... --- */
@@ -3509,7 +3739,20 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                 } else { 
                     desc += `\n(No data logged for this date yet)`; 
                 }
-                ics += `BEGIN:VEVENT\nDTSTART;VALUE=DATE:${clean}\nDTEND;VALUE=DATE:${clean}\nSUMMARY:${summary}\nDESCRIPTION:${desc.replace(/\n/g, '\\n')}\nEND:VEVENT\n`; 
+                let blockLines = "";
+                if (e && Array.isArray(e.timeBlocks) && e.timeBlocks.length > 0) {
+                    blockLines = "\n--- TIME BLOCKS ---\n" + e.timeBlocks.map(tb => {
+                        const dur = Number(tb.durationHrs) || calcDurationHrsFromTimes(tb.start, tb.end);
+                        return `${tb.start}-${tb.end} (${dur.toFixed(2)}h) [${tb.category || 'Block'}]: ${tb.detail || 'No note'} (Fit:${tb.fitImpact ?? 0}, Mind:${tb.mindImpact ?? 0}, Well:${tb.wellImpact ?? 0})`;
+                    }).join("\n");
+                }
+                const fullDesc = (desc + blockLines).replace(/\n/g, '\\n');
+                ics += `BEGIN:VEVENT\nUID:mc-day-${clean}@kenmorgan.ca\nDTSTART;VALUE=DATE:${clean}\nDTEND;VALUE=DATE:${clean}\nSUMMARY:${summary}\nDESCRIPTION:${fullDesc}\nEND:VEVENT\n`; 
+                if (e && Array.isArray(e.timeBlocks)) {
+                    e.timeBlocks.forEach((tb, bIdx) => {
+                        ics += buildTimedBlockVEvent(clean, tb, bIdx);
+                    });
+                }
                 curr.setDate(curr.getDate()+1);
             }
             ics += "END:VCALENDAR";
@@ -3536,7 +3779,7 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                 try { 
                     const d = JSON.parse(e.target.result); 
                     if(d.entries) {
-                      appState = d; 
+                      appState = { customTimeCategories: [], ...d }; 
                     }
                   saveData(true); 
                    location.reload(); 
@@ -3624,6 +3867,719 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
             inp.value = ""; /* Reset input */
         }
 
+        /* =========================================================
+           V5.3: UNIFIED RICH ICS + MULTI-DAY ACTIVITY LINES + NUDGES
+           ========================================================= */
+        const STARTER_TIME_CATEGORIES = [
+            { name: "Computer / Work", fit: -1, mind: 2, well: 0, color: "#00FFFF" },
+            { name: "Computer / Fun & Creative", fit: -1, mind: 2, well: 1, color: "#B026FF" },
+            { name: "Real Estate / Field & Calls", fit: 1, mind: 2, well: 1, color: "#38BDF8" },
+            { name: "Walking / Cardio", fit: 3, mind: 2, well: 2, color: "#00FF00" },
+            { name: "Strength / Lifting", fit: 3, mind: 1, well: 2, color: "#FF9F00" },
+            { name: "Yard, Home & Auto DIY", fit: 2, mind: 1, well: 1, color: "#84CC16" },
+            { name: "Errands & Shopping", fit: 0, mind: 0, well: 0, color: "#FACC15" },
+            { name: "Driving / Transit", fit: -1, mind: 0, well: -1, color: "#F97316" },
+            { name: "Family & Social", fit: 0, mind: 1, well: 3, color: "#EC4899" },
+            { name: "Meals, Prep & Rest", fit: 0, mind: 1, well: 2, color: "#10B981" }
+        ];
+
+        const EXTRA_PALETTE = ["#A855F7", "#14B8A6", "#F43F5E", "#6366F1", "#EAB308", "#22D3EE", "#FB923C"];
+
+        function getAllTimeCategoryConfigs() {
+            const custom = Array.isArray(appState.customTimeCategories) ? appState.customTimeCategories : [];
+            const map = new Map();
+            STARTER_TIME_CATEGORIES.forEach(c => map.set(c.name, { ...c }));
+            custom.forEach((c, idx) => {
+                const cname = typeof c === "string" ? c : c.name;
+                if (cname && !map.has(cname)) {
+                    map.set(cname, {
+                        name: cname,
+                        fit: typeof c === "object" && c.fit !== undefined ? Number(c.fit) : 0,
+                        mind: typeof c === "object" && c.mind !== undefined ? Number(c.mind) : 1,
+                        well: typeof c === "object" && c.well !== undefined ? Number(c.well) : 1,
+                        color: EXTRA_PALETTE[idx % EXTRA_PALETTE.length]
+                    });
+                }
+            });
+            appState.entries.forEach(e => {
+                if (Array.isArray(e.timeBlocks)) {
+                    e.timeBlocks.forEach(tb => {
+                        if (tb && tb.category && !map.has(tb.category)) {
+                            map.set(tb.category, {
+                                name: tb.category,
+                                fit: Number(tb.fitImpact) || 0,
+                                mind: Number(tb.mindImpact) || 1,
+                                well: Number(tb.wellImpact) || 1,
+                                color: EXTRA_PALETTE[map.size % EXTRA_PALETTE.length]
+                            });
+                        }
+                    });
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function populateTimeCategorySelect(selectedName) {
+            const sel = document.getElementById('tbCategorySelect');
+            const filterSel = document.getElementById('timeCategoryFilterSelect');
+            const cats = getAllTimeCategoryConfigs();
+
+            if (sel) {
+                const current = selectedName || sel.value || cats[0].name;
+                sel.innerHTML = cats.map(c => `<option value="${c.name}" ${c.name === current ? 'selected' : ''}>${c.name}</option>`).join('');
+                syncDefaultImpactsFromCategory();
+            }
+            if (filterSel) {
+                const curF = filterSel.value || "ALL";
+                filterSel.innerHTML = `<option value="ALL" ${curF === "ALL" ? 'selected' : ''}>ALL CATEGORIES</option>` +
+                    cats.map(c => `<option value="${c.name}" ${c.name === curF ? 'selected' : ''}>${c.name}</option>`).join('');
+            }
+        }
+
+        function syncDefaultImpactsFromCategory() {
+            const sel = document.getElementById('tbCategorySelect');
+            if (!sel) return;
+            const cfg = getAllTimeCategoryConfigs().find(c => c.name === sel.value) || { fit: 0, mind: 1, well: 1 };
+            if (document.getElementById('tbFitImpact')) document.getElementById('tbFitImpact').value = cfg.fit;
+            if (document.getElementById('tbMindImpact')) document.getElementById('tbMindImpact').value = cfg.mind;
+            if (document.getElementById('tbWellImpact')) document.getElementById('tbWellImpact').value = cfg.well;
+        }
+
+        function addCustomTimeCategory() {
+            const inp = document.getElementById('newCustomCatInput');
+            if (!inp) return;
+            const name = inp.value.trim();
+            if (!name) {
+                sysAlert("Enter a custom category name first.");
+                return;
+            }
+            if (!Array.isArray(appState.customTimeCategories)) appState.customTimeCategories = [];
+            const exists = getAllTimeCategoryConfigs().some(c => c.name.toLowerCase() === name.toLowerCase());
+            if (!exists) {
+                appState.customTimeCategories.push({
+                    name,
+                    fit: Number(document.getElementById('tbFitImpact')?.value) || 0,
+                    mind: Number(document.getElementById('tbMindImpact')?.value) || 1,
+                    well: Number(document.getElementById('tbWellImpact')?.value) || 1
+                });
+                saveData(true);
+            }
+            inp.value = "";
+            populateTimeCategorySelect(name);
+            sysAlert(`CUSTOM CATEGORY READY: ${name}`);
+        }
+
+        function calcDurationHrsFromTimes(startStr, endStr) {
+            if (!startStr || !endStr) return 0;
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            if (isNaN(sh) || isNaN(eh)) return 0;
+            let mins = (eh * 60 + (em || 0)) - (sh * 60 + (sm || 0));
+            if (mins <= 0) mins += 24 * 60;
+            return Math.round((mins / 60) * 100) / 100;
+        }
+
+        function ensureSelectedDateEntry() {
+            const date = document.getElementById('inpDate')?.value;
+            if (!date) return null;
+            let entry = appState.entries.find(e => e.date === date);
+            if (!entry) {
+                entry = {
+                    date,
+                    weight: parseFloat(document.getElementById('inpWeight')?.value) || null,
+                    notes: document.getElementById('inpNotes')?.value || "",
+                    steps: parseInt(document.getElementById('inpSteps')?.value) || 0,
+                    cals: parseInt(document.getElementById('inpCals')?.value) || 0,
+                    water: parseFloat(document.getElementById('inpWater')?.value) || 0,
+                    fasting: parseFloat(document.getElementById('inpFasting')?.value) || 16,
+                    protein: parseInt(document.getElementById('inpProtein')?.value) || 0,
+                    fat: parseInt(document.getElementById('inpFat')?.value) || 0,
+                    carbs: parseInt(document.getElementById('inpCarbs')?.value) || 0,
+                    carnivore: Boolean(appState.currentEntry.carnivore),
+                    alcohol: appState.currentEntry.alcohol !== false,
+                    breachDrinks: 0,
+                    breachLoc: 'home',
+                    breachTammy: 'solo',
+                    cravingsDefeated: appState.currentEntry.cravingsDefeated || 0,
+                    routineChest: Boolean(appState.currentEntry.routineChest),
+                    routineShoulders: Boolean(appState.currentEntry.routineShoulders),
+                    routineBack: Boolean(appState.currentEntry.routineBack),
+                    routineBiceps: Boolean(appState.currentEntry.routineBiceps),
+                    pushups: parseInt(document.getElementById('inpPushups')?.value) || 0,
+                    situps: parseInt(document.getElementById('inpSitups')?.value) || 0,
+                    pullups: parseInt(document.getElementById('inpPullups')?.value) || 0,
+                    squats: parseInt(document.getElementById('inpSquats')?.value) || 0,
+                    timeBlocks: []
+                };
+                appState.entries.push(entry);
+                appState.entries.sort((a, b) => new Date(a.date) - new Date(b.date));
+            }
+            if (!Array.isArray(entry.timeBlocks)) entry.timeBlocks = [];
+            return entry;
+        }
+
+        function addManualTimeBlock() {
+            const entry = ensureSelectedDateEntry();
+            if (!entry) return;
+            const start = document.getElementById('tbStart')?.value || "09:00";
+            const end = document.getElementById('tbEnd')?.value || "10:00";
+            const category = document.getElementById('tbCategorySelect')?.value || "Computer / Work";
+            const detail = (document.getElementById('tbDetailInput')?.value || "").trim();
+            const durationHrs = calcDurationHrsFromTimes(start, end);
+            const fitImpact = Number(document.getElementById('tbFitImpact')?.value) || 0;
+            const mindImpact = Number(document.getElementById('tbMindImpact')?.value) || 0;
+            const wellImpact = Number(document.getElementById('tbWellImpact')?.value) || 0;
+
+            entry.timeBlocks.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                start,
+                end,
+                durationHrs,
+                category,
+                detail,
+                fitImpact,
+                mindImpact,
+                wellImpact
+            });
+            appState.currentEntry.timeBlocks = [...entry.timeBlocks];
+            if (document.getElementById('tbDetailInput')) document.getElementById('tbDetailInput').value = "";
+            saveData(true);
+            renderDailyTimePreview();
+            refreshTimeLab();
+            renderCalendar();
+            AudioEngine.playChirp();
+        }
+
+        function removeTimeBlock(blockIdx) {
+            const date = document.getElementById('inpDate')?.value;
+            const entry = appState.entries.find(e => e.date === date);
+            if (!entry || !Array.isArray(entry.timeBlocks)) return;
+            entry.timeBlocks.splice(blockIdx, 1);
+            appState.currentEntry.timeBlocks = [...entry.timeBlocks];
+            saveData(true);
+            renderDailyTimePreview();
+            refreshTimeLab();
+            AudioEngine.playDown();
+        }
+
+        function parseClockToken(rawTok) {
+            let s = rawTok.trim().toLowerCase().replace(/\./g, '');
+            if (s === 'noon') return '12:00';
+            if (s === 'midnight') return '00:00';
+            const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+            if (!m) return null;
+            let hh = parseInt(m[1], 10);
+            const mm = m[2] ? parseInt(m[2], 10) : 0;
+            const ap = m[3];
+            if (ap === 'pm' && hh < 12) hh += 12;
+            if (ap === 'am' && hh === 12) hh = 0;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+
+        function classifyBrainDumpSegment(text) {
+            const t = text.toLowerCase();
+            let category = "Computer / Work";
+            let fit = 0, mind = 1, well = 1;
+
+            if (/\b(walk|walking|cardio|trail|e-?bike|biking|run|jog|steps)\b/.test(t)) {
+                category = "Walking / Cardio"; fit = 3; mind = 2; well = 2;
+            } else if (/\b(workout|lift|lifting|pushup|push-up|chin-?up|pull-?up|squat|situp|gym|weights|pyramid)\b/.test(t)) {
+                category = "Strength / Lifting"; fit = 3; mind = 1; well = 2;
+            } else if (/\b(rake|raking|leaf|leaves|yard|lawn|snow|shovel|car|odyssey|accord|elantra|washer|repair|fix|diy|garage|mow)\b/.test(t)) {
+                category = "Yard, Home & Auto DIY"; fit = 2; mind = 1; well = 1;
+            } else if (/\b(pinball|vpx|suno|music|song|flow|audacity|video|game|html|vibe\s*cod|fun|creative)\b/.test(t)) {
+                category = "Computer / Fun & Creative"; fit = -1; mind = 2; well = 1;
+            } else if (/\b(real\s*estate|door\s*knock|open\s*house|listing|client|prospect|showing|casora|fernando|call)\b/.test(t)) {
+                category = "Real Estate / Field & Calls"; fit = 1; mind = 2; well = 1;
+            } else if (/\b(costco|errand|shop|shopping|store|grocer|bank|appointment|pickup)\b/.test(t)) {
+                category = "Errands & Shopping"; fit = 0; mind = 0; well = 0;
+            } else if (/\b(driv|commut|highway|traffic|road)\b/.test(t)) {
+                category = "Driving / Transit"; fit = -1; mind = 0; well = -1;
+            } else if (/\b(tammy|family|dinner|visit|friend|brooke|jade|gene|owen|mom|dad|parent|social)\b/.test(t)) {
+                category = "Family & Social"; fit = 0; mind = 1; well = 3;
+            } else if (/\b(cook|meal|prep|bbq|smoke|brisket|rest|relax|sleep|nap|star\s*trek|karaoke|vinyl|golf|read)\b/.test(t)) {
+                category = "Meals, Prep & Rest"; fit = 0; mind = 1; well = 2;
+            } else if (/\b(computer|laptop|pc|work|email|admin|cma)\b/.test(t)) {
+                category = "Computer / Work"; fit = -1; mind = 2; well = 0;
+            }
+
+            if (/\b(felt like a.*workout|good workout|hard physical|sweat)\b/.test(t)) {
+                fit = Math.max(fit, 2);
+            }
+            if (/\b(mad|angry|frustrat|stress|stressed)\b/.test(t)) {
+                well = Math.min(well, -1);
+            }
+            return { category, fit, mind, well };
+        }
+
+        function parseBrainDumpText() {
+            const raw = (document.getElementById('timeBrainDumpInput')?.value || "").trim();
+            if (!raw) {
+                sysAlert("Enter or paste a brain dump first.");
+                return;
+            }
+            const entry = ensureSelectedDateEntry();
+            if (!entry) return;
+
+            const sentences = raw.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+            let added = 0;
+            let cursorStart = "09:00";
+
+            sentences.forEach(seg => {
+                const rangeMatch = seg.match(/(?:from\s+)?(\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|noon|midnight)\s*(?:to|until|till|-|–)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|noon|midnight)/i);
+                const durMatch = seg.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|hr)\b/i);
+
+                let start = cursorStart;
+                let end = null;
+                let durationHrs = 0;
+
+                if (rangeMatch) {
+                    const pS = parseClockToken(rangeMatch[1]);
+                    const pE = parseClockToken(rangeMatch[2]);
+                    if (pS && pE) {
+                        start = pS;
+                        end = pE;
+                        durationHrs = calcDurationHrsFromTimes(start, end);
+                    }
+                } else if (durMatch) {
+                    durationHrs = parseFloat(durMatch[1]);
+                    const [sh, sm] = start.split(':').map(Number);
+                    const totalEndMins = (sh * 60 + sm + Math.round(durationHrs * 60)) % (24 * 60);
+                    end = `${String(Math.floor(totalEndMins / 60)).padStart(2, '0')}:${String(totalEndMins % 60).padStart(2, '0')}`;
+                }
+
+                if (end && durationHrs > 0) {
+                    const cls = classifyBrainDumpSegment(seg);
+                    entry.timeBlocks.push({
+                        id: Date.now() + added,
+                        start,
+                        end,
+                        durationHrs,
+                        category: cls.category,
+                        detail: seg,
+                        fitImpact: cls.fit,
+                        mindImpact: cls.mind,
+                        wellImpact: cls.well
+                    });
+                    cursorStart = end;
+                    added++;
+                }
+            });
+
+            if (added === 0) {
+                sysAlert("Could not detect time ranges (e.g., '10:00 am till noon' or '2 hours'). Add a time window or use the manual block form.");
+                return;
+            }
+
+            appState.currentEntry.timeBlocks = [...entry.timeBlocks];
+            document.getElementById('timeBrainDumpInput').value = "";
+            saveData(true);
+            renderDailyTimePreview();
+            refreshTimeLab();
+            renderCalendar();
+            AudioEngine.playTriumph();
+            sysAlert(`PARSED & LOGGED ${added} TIME BLOCK(S) FOR ${entry.date}.`);
+        }
+
+        function renderDailyTimePreview() {
+            const date = document.getElementById('inpDate')?.value;
+            const entry = appState.entries.find(e => e.date === date);
+            const blocks = (entry && Array.isArray(entry.timeBlocks)) ? entry.timeBlocks : [];
+            const totalHrs = blocks.reduce((acc, b) => acc + (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)), 0);
+            const badge = document.getElementById('dailyTimeTotalBadge');
+            const box = document.getElementById('dailyTimeBlocksPreview');
+            if (badge) badge.innerText = `${totalHrs.toFixed(1)}h LOGGED`;
+            if (!box) return;
+            if (blocks.length === 0) {
+                box.innerHTML = `No timed blocks logged for ${date || 'this date'} (24.0h unaccounted).`;
+                return;
+            }
+            box.innerHTML = blocks.map(b => {
+                const dur = (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)).toFixed(2);
+                return `<div class="flex justify-between items-center py-0.5 border-b border-gray-900 text-gray-300"><span><span class="text-missionTeal">${b.start}-${b.end}</span> [${b.category}] ${b.detail ? '— ' + b.detail : ''}</span><span class="text-missionOrange font-bold ml-2">${dur}h</span></div>`;
+            }).join('');
+        }
+
+        function setTimePreset(preset) {
+            const sInp = document.getElementById('timeStartDate');
+            const eInp = document.getElementById('timeEndDate');
+            if (!sInp || !eInp) return;
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+
+            if (preset === 'all') {
+                sInp.value = "";
+                eInp.value = "";
+            } else if (preset === 'today') {
+                sInp.value = todayStr;
+                eInp.value = todayStr;
+            } else if (preset === 'yesterday') {
+                const y = new Date(now);
+                y.setDate(now.getDate() - 1);
+                const yStr = y.toISOString().split('T')[0];
+                sInp.value = yStr;
+                eInp.value = yStr;
+            } else if (preset === '4dtest') {
+                sInp.value = "2026-12-11";
+                eInp.value = "2026-12-14";
+            } else if (preset === 'last7') {
+                const d7 = new Date(now);
+                d7.setDate(now.getDate() - 6);
+                sInp.value = d7.toISOString().split('T')[0];
+                eInp.value = todayStr;
+            } else if (preset === 'selected') {
+                const selD = document.getElementById('inpDate')?.value || todayStr;
+                sInp.value = selD;
+                eInp.value = selD;
+            }
+            refreshTimeLab();
+        }
+
+        function refreshTimeLab() {
+            const selectedDate = document.getElementById('inpDate')?.value || '';
+            if (document.getElementById('timeTargetDateDisplay')) document.getElementById('timeTargetDateDisplay').innerText = selectedDate;
+            if (document.getElementById('selectedDayTimelineDate')) document.getElementById('selectedDayTimelineDate').innerText = selectedDate;
+
+            const selEntry = appState.entries.find(e => e.date === selectedDate);
+            const selBlocks = (selEntry && Array.isArray(selEntry.timeBlocks)) ? selEntry.timeBlocks : [];
+            const selAccounted = selBlocks.reduce((acc, b) => acc + (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)), 0);
+            const selUnaccounted = Math.max(0, 24 - selAccounted);
+
+            if (document.getElementById('selectedDayAccountedHrs')) document.getElementById('selectedDayAccountedHrs').innerText = `${selAccounted.toFixed(2)} hrs logged`;
+            if (document.getElementById('selectedDayUnaccountedHrs')) document.getElementById('selectedDayUnaccountedHrs').innerText = `${selUnaccounted.toFixed(2)} hrs unaccounted`;
+
+            const listEl = document.getElementById('selectedDayBlocksList');
+            if (listEl) {
+                if (selBlocks.length === 0) {
+                    listEl.innerHTML = `<div class="text-gray-500 py-2">No time blocks logged on ${selectedDate} yet. Skipped days do not penalize your stats.</div>`;
+                } else {
+                    listEl.innerHTML = selBlocks.map((b, idx) => {
+                        const dur = (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)).toFixed(2);
+                        const f = Number(b.fitImpact) || 0;
+                        const mi = Number(b.mindImpact) || 0;
+                        const we = Number(b.wellImpact) || 0;
+                        return `<div class="bg-black/60 border border-gray-800 p-2.5 rounded flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <span class="text-missionTeal font-bold">${b.start} - ${b.end}</span>
+                                <span class="text-gray-500 mx-1">(${dur}h)</span>
+                                <span class="px-2 py-0.5 rounded bg-missionOrange/20 text-missionOrange font-bold">${b.category}</span>
+                                <span class="text-gray-300 ml-2">${b.detail || ''}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[10px] text-missionGreen">FIT:${f >= 0 ? '+' + f : f}</span>
+                                <span class="text-[10px] text-missionTeal">MIND:${mi >= 0 ? '+' + mi : mi}</span>
+                                <span class="text-[10px] text-missionPurple">WELL:${we >= 0 ? '+' + we : we}</span>
+                                <button type="button" onclick="removeTimeBlock(${idx})" class="text-red-400 hover:text-white text-[10px] font-bold px-1.5 py-0.5 border border-red-900 rounded">✕</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            const sVal = document.getElementById('timeStartDate')?.value || '';
+            const eVal = document.getElementById('timeEndDate')?.value || '';
+            const catFilter = document.getElementById('timeCategoryFilterSelect')?.value || 'ALL';
+
+            let activeDays = appState.entries
+                .filter(e => Array.isArray(e.timeBlocks) && e.timeBlocks.length > 0)
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (sVal) activeDays = activeDays.filter(e => e.date >= sVal);
+            if (eVal) activeDays = activeDays.filter(e => e.date <= eVal);
+
+            if (document.getElementById('timeRangeSummary')) {
+                document.getElementById('timeRangeSummary').innerText = `SCOPE: ${sVal || 'ALL'} TO ${eVal || 'ALL'} // CAT: ${catFilter} // ${activeDays.length} ACTIVE TIME DAY(S)`;
+            }
+
+            const catConfigs = getAllTimeCategoryConfigs();
+            const catHours = {};
+            const catNetImpact = {};
+            catConfigs.forEach(c => { catHours[c.name] = 0; catNetImpact[c.name] = 0; });
+
+            let totalAccountedHrs = 0;
+            let totalFilteredCatHrs = 0;
+            let sumFitPts = 0, sumMindPts = 0, sumWellPts = 0;
+            let posFitPts = 0, posMindPts = 0, posWellPts = 0;
+            let totalStepsInRange = 0, totalLiftVolInRange = 0;
+
+            activeDays.forEach(day => {
+                totalStepsInRange += (day.steps || 0);
+                totalLiftVolInRange += getWorkoutStats(day, day.weight || 201.6).volume;
+                day.timeBlocks.forEach(b => {
+                    const dur = Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end);
+                    const cat = b.category || "Computer / Work";
+                    if (catHours[cat] === undefined) { catHours[cat] = 0; catNetImpact[cat] = 0; }
+                    catHours[cat] += dur;
+                    totalAccountedHrs += dur;
+                    if (catFilter === 'ALL' || cat === catFilter) {
+                        totalFilteredCatHrs += dur;
+                    }
+
+                    const f = Number(b.fitImpact) || 0;
+                    const mi = Number(b.mindImpact) || 0;
+                    const we = Number(b.wellImpact) || 0;
+                    sumFitPts += f * dur;
+                    sumMindPts += mi * dur;
+                    sumWellPts += we * dur;
+                    if (f > 0) posFitPts += f * dur;
+                    if (mi > 0) posMindPts += mi * dur;
+                    if (we > 0) posWellPts += we * dur;
+                    catNetImpact[cat] += (f + mi + we) * dur;
+                });
+            });
+
+            const window24hTotal = activeDays.length * 24;
+            const totalUnaccountedHrs = Math.max(0, window24hTotal - totalAccountedHrs);
+            const accountedPct = window24hTotal > 0 ? Math.round((totalAccountedHrs / window24hTotal) * 100) : 0;
+
+            if (document.getElementById('kpiTimeAccounted')) {
+                document.getElementById('kpiTimeAccounted').innerText = catFilter === 'ALL'
+                    ? `${totalAccountedHrs.toFixed(1)}h / ${totalUnaccountedHrs.toFixed(1)}h UNACC.`
+                    : `${totalFilteredCatHrs.toFixed(1)}h IN CAT (${totalAccountedHrs.toFixed(1)}h DAY)`;
+            }
+            if (document.getElementById('kpiTimeAccountedSub')) {
+                document.getElementById('kpiTimeAccountedSub').innerText = `${accountedPct}% accounted across ${activeDays.length} active day(s); skipped days excluded.`;
+            }
+            if (document.getElementById('kpiFitScore')) document.getElementById('kpiFitScore').innerText = `${sumFitPts >= 0 ? '+' : ''}${sumFitPts.toFixed(1)} PTS`;
+            if (document.getElementById('kpiFitSub')) document.getElementById('kpiFitSub').innerText = `Steps: ${totalStepsInRange.toLocaleString()} | Lift Vol: ${totalLiftVolInRange.toLocaleString()} lbs.`;
+            if (document.getElementById('kpiMindScore')) document.getElementById('kpiMindScore').innerText = `${sumMindPts >= 0 ? '+' : ''}${sumMindPts.toFixed(1)} PTS`;
+            if (document.getElementById('kpiMindSub')) document.getElementById('kpiMindSub').innerText = `Focus, vibe-coding, creative & field calls.`;
+            if (document.getElementById('kpiWellScore')) document.getElementById('kpiWellScore').innerText = `${sumWellPts >= 0 ? '+' : ''}${sumWellPts.toFixed(1)} PTS`;
+            if (document.getElementById('kpiWellSub')) document.getElementById('kpiWellSub').innerText = `Family, social & restorative time balance.`;
+
+            // Health & Well-Being Course-Correction Nudges
+            const nudges = [];
+            const screenHrs = (catHours["Computer / Work"] || 0) + (catHours["Computer / Fun & Creative"] || 0);
+            const walkHrs = catHours["Walking / Cardio"] || 0;
+            const liftHrs = catHours["Strength / Lifting"] || 0;
+            const driveHrs = catHours["Driving / Transit"] || 0;
+            const socialRestHrs = (catHours["Family & Social"] || 0) + (catHours["Meals, Prep & Rest"] || 0);
+
+            if (activeDays.length === 0) {
+                nudges.push({ color: 'border-gray-700 text-gray-400', text: 'NO ACTIVE TIME LOGS IN RANGE: Click DEC 11-14 TEST or paste a brain dump to generate multi-day activity lines and nudges.' });
+            } else {
+                if (screenHrs > (walkHrs + liftHrs) * 2.2) {
+                    nudges.push({ color: 'border-missionOrange text-missionOrange', text: `COURSE CORRECTION — SCREEN-TO-SWEAT RATIO: ${screenHrs.toFixed(1)}h computer time vs. ${(walkHrs + liftHrs).toFixed(1)}h cardio/lifting. Add a 30-min brisk walk break between desk sprints.` });
+                } else {
+                    nudges.push({ color: 'border-missionGreen text-missionGreen', text: `STRONG PHYSICAL COUNTERWEIGHT: ${(walkHrs + liftHrs).toFixed(1)}h of cardio/lifting balances ${screenHrs.toFixed(1)}h of screen time—keep protecting your daily walk.` });
+                }
+
+                if (driveHrs >= 2.0) {
+                    nudges.push({ color: 'border-missionPurple text-missionPurple', text: `ROAD FATIGUE WATCH: ${driveHrs.toFixed(1)}h behind the wheel can drain well-being (${sumWellPts.toFixed(1)} well-being pts). Pair long drives with hydration and a post-drive stretch.` });
+                } else {
+                    nudges.push({ color: 'border-missionTeal text-missionTeal', text: `RESTORATION & CONNECTION: ${socialRestHrs.toFixed(1)}h in Family/Social & Meals/Rest keeps recovery anchored alongside your ${sumMindPts.toFixed(1)} mind-impact score.` });
+                }
+            }
+
+            if (document.getElementById('timeBalanceBadge')) {
+                const netAll = sumFitPts + sumMindPts + sumWellPts;
+                document.getElementById('timeBalanceBadge').innerText = `NET ENERGY: ${netAll >= 0 ? '+' : ''}${netAll.toFixed(1)} PTS`;
+            }
+            if (document.getElementById('timeNudgesList')) {
+                document.getElementById('timeNudgesList').innerHTML = nudges.map(n => `<div class="bg-black/60 border-l-2 ${n.color} p-3 rounded-sm leading-relaxed">${n.text}</div>`).join('');
+            }
+
+            // Day-by-Day Timeline Strip (24h visual bars per active day)
+            const stripBox = document.getElementById('dayTimelineStripContainer');
+            if (stripBox) {
+                if (activeDays.length === 0) {
+                    stripBox.innerHTML = `<div class="text-gray-500">No logged days in this filter window.</div>`;
+                } else {
+                    stripBox.innerHTML = activeDays.map(day => {
+                        const dBlocks = (day.timeBlocks || []).filter(b => catFilter === 'ALL' || b.category === catFilter);
+                        const acc = dBlocks.reduce((a, b) => a + (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)), 0);
+                        const unacc = Math.max(0, 24 - acc);
+                        const segsHtml = dBlocks.map(b => {
+                            const dur = Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end);
+                            const pct = Math.min(100, (dur / 24) * 100);
+                            const cfg = catConfigs.find(c => c.name === b.category);
+                            const col = cfg ? cfg.color : '#00FFFF';
+                            return `<div style="width:${pct.toFixed(1)}%; background:${col}" class="h-full border-r border-black/40" title="${b.start}-${b.end} (${dur.toFixed(2)}h) ${b.category}: ${b.detail || ''}"></div>`;
+                        }).join('');
+                        const unaccPct = Math.max(0, (unacc / 24) * 100);
+                        return `<div class="bg-black/60 border border-gray-800 p-3 rounded space-y-1.5">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="font-bold text-white">${day.date}</span>
+                                <span class="text-missionTeal">${acc.toFixed(2)}h logged <span class="text-gray-500">/ ${unacc.toFixed(2)}h unaccounted</span></span>
+                            </div>
+                            <div class="w-full h-4 bg-gray-900 rounded overflow-hidden flex">
+                                ${segsHtml}
+                                <div style="width:${unaccPct.toFixed(1)}%" class="h-full bg-gray-800/60" title="Unaccounted: ${unacc.toFixed(2)}h"></div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            // Multi-Day Activity Lines Chart (Hours per category across each active day)
+            const dayLabels = activeDays.map(d => d.date);
+            const visibleCats = catConfigs.filter(c => {
+                if (catFilter !== 'ALL' && c.name !== catFilter) return false;
+                return activeDays.some(d => (d.timeBlocks || []).some(b => b.category === c.name));
+            });
+
+            if (document.getElementById('activityLinesMeta')) {
+                document.getElementById('activityLinesMeta').innerText = `${dayLabels.length} DAY(S) // ${visibleCats.length} ACTIVE CATEGORY LINE(S)`;
+            }
+
+            const lineDatasets = visibleCats.map(c => {
+                const series = activeDays.map(d => {
+                    const hrs = (d.timeBlocks || [])
+                        .filter(b => b.category === c.name)
+                        .reduce((sum, b) => sum + (Number(b.durationHrs) || calcDurationHrsFromTimes(b.start, b.end)), 0);
+                    return Number(hrs.toFixed(2));
+                });
+                return {
+                    label: c.name,
+                    data: series,
+                    borderColor: c.color,
+                    backgroundColor: c.color,
+                    tension: 0.25,
+                    borderWidth: 2,
+                    pointRadius: 4
+                };
+            });
+
+            createOrUpdateLabChart('lineMultiDayActivity', 'lineMultiDayActivityChart', {
+                type: 'line',
+                data: { labels: dayLabels, datasets: lineDatasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { color: '#1f2937' }, ticks: { color: '#d1d5db', font: { size: 10, family: 'monospace' } } },
+                        y: { beginAtZero: true, grid: { color: '#1f2937' }, ticks: { color: '#d1d5db', font: { size: 10, family: 'monospace' } }, title: { display: true, text: 'HOURS / DAY', color: '#9ca3af', font: { size: 10, family: 'monospace' } } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { color: '#e5e7eb', font: { size: 10, family: 'monospace' }, boxWidth: 12 } } }
+                }
+            });
+
+            const activeCatNames = Object.keys(catHours).filter(k => (catFilter === 'ALL' || k === catFilter) && catHours[k] > 0);
+            const activeCatVals = activeCatNames.map(k => Number(catHours[k].toFixed(2)));
+            const activeCatColors = activeCatNames.map((k, idx) => {
+                const found = catConfigs.find(c => c.name === k);
+                return found ? found.color : EXTRA_PALETTE[idx % EXTRA_PALETTE.length];
+            });
+
+            const pieOpts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 10, family: 'monospace' }, boxWidth: 12 } } }
+            };
+
+            createOrUpdateLabChart('pieTimeByCategory', 'pieTimeByCategoryChart', {
+                type: 'pie',
+                data: {
+                    labels: activeCatNames.length ? activeCatNames : ['No Logged Time'],
+                    datasets: [{ data: activeCatVals.length ? activeCatVals : [1], backgroundColor: activeCatColors.length ? activeCatColors : ['#1F2937'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieOpts
+            });
+
+            createOrUpdateLabChart('pieAccountedVsUnaccounted', 'pieAccountedVsUnaccountedChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Accounted Time (hrs)', 'Unaccounted Time (hrs)'],
+                    datasets: [{ data: [Number(totalAccountedHrs.toFixed(2)), Number(totalUnaccountedHrs.toFixed(2))], backgroundColor: ['#00FFFF', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieOpts
+            });
+
+            createOrUpdateLabChart('pieImpactDimensions', 'pieImpactDimensionsChart', {
+                type: 'pie',
+                data: {
+                    labels: ['Fitness Impact (pts)', 'Mind Impact (pts)', 'Well-Being Impact (pts)'],
+                    datasets: [{ data: [Number(posFitPts.toFixed(1)), Number(posMindPts.toFixed(1)), Number(posWellPts.toFixed(1))], backgroundColor: ['#00FF00', '#00FFFF', '#B026FF'], borderColor: '#050505', borderWidth: 2 }]
+                },
+                options: pieOpts
+            });
+
+            createOrUpdateLabChart('barTimeCategoryImpact', 'barTimeCategoryImpactChart', {
+                type: 'bar',
+                data: {
+                    labels: activeCatNames,
+                    datasets: [
+                        { label: 'Hours Logged', data: activeCatVals, backgroundColor: '#FF9F00' },
+                        { label: 'Combined Impact Pts', data: activeCatNames.map(k => Number((catNetImpact[k] || 0).toFixed(1))), backgroundColor: '#00FFFF' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10, family: 'monospace' } } },
+                        y: { grid: { color: '#1f2937' }, ticks: { color: '#d1d5db', font: { size: 10, family: 'monospace' } } }
+                    },
+                    plugins: { legend: { labels: { color: '#e5e7eb', font: { size: 10, family: 'monospace' } } } }
+                }
+            });
+        }
+
+        function buildTimedBlockVEvent(cleanDate, tb, bIdx) {
+            const st = (tb.start || "09:00").replace(':', '') + "00";
+            const en = (tb.end || "10:00").replace(':', '') + "00";
+            const dur = Number(tb.durationHrs) || calcDurationHrsFromTimes(tb.start, tb.end);
+            const sum = `⏱️ [${tb.category || 'Time Block'}] ${tb.detail || ''}`.trim();
+            const desc = `Category: ${tb.category || ''}\\nStart-End: ${tb.start || ''} - ${tb.end || ''}\\nDuration: ${dur.toFixed(2)}h\\nFitness Impact: ${tb.fitImpact ?? 0} | Mind Impact: ${tb.mindImpact ?? 0} | Well-Being: ${tb.wellImpact ?? 0}\\nDetail: ${tb.detail || ''}`;
+            const uid = `mc-tb-${cleanDate}-${bIdx || 0}-${tb.id || 'blk'}@kenmorgan.ca`;
+            const catLine = tb.category ? `CATEGORIES:${tb.category}\n` : "";
+            return `BEGIN:VEVENT\nUID:${uid}\nDTSTART:${cleanDate}T${st}\nDTEND:${cleanDate}T${en}\n${catLine}SUMMARY:${sum}\nDESCRIPTION:${desc}\nEND:VEVENT\n`;
+        }
+
+        function exportTimeBlocksOnlyICS() {
+            const sVal = document.getElementById('timeStartDate')?.value || appState.filter.start || "";
+            const eVal = document.getElementById('timeEndDate')?.value || appState.filter.end || "";
+            let days = appState.entries
+                .filter(e => Array.isArray(e.timeBlocks) && e.timeBlocks.length > 0)
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (sVal) days = days.filter(e => e.date >= sVal);
+            if (eVal) days = days.filter(e => e.date <= eVal);
+
+            let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//MC-V5.3-TIME//EN\n";
+            days.forEach(e => {
+                const clean = e.date.replace(/-/g, '');
+                e.timeBlocks.forEach((tb, bIdx) => {
+                    ics += buildTimedBlockVEvent(clean, tb, bIdx);
+                });
+            });
+            ics += "END:VCALENDAR";
+            const b = new Blob([ics], { type: 'text/calendar' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            a.download = "Mission_TimeBlocks_Only.ics";
+            a.click();
+            AudioEngine.playChirp();
+        }
+
+        function exportSingleDayICS() {
+            const m = getActiveMission();
+            const dateStr = document.getElementById('inpDate')?.value;
+            if (!dateStr) return;
+            const clean = dateStr.replace(/-/g, '');
+            const e = appState.entries.find(x => x.date === dateStr);
+            let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//MC-V5.3//EN\n";
+            const summary = e && e.weight ? `✅ ${m.name}: ${e.weight} lbs` : `📅 ${m.name} Log (${dateStr})`;
+            let notesText = e && e.notes ? e.notes : 'Daily Mission Log';
+            if (e && Array.isArray(e.timeBlocks) && e.timeBlocks.length > 0) {
+                notesText += "\n--- TIME BLOCKS ---\n" + e.timeBlocks.map(tb => {
+                    const dur = Number(tb.durationHrs) || calcDurationHrsFromTimes(tb.start, tb.end);
+                    return `${tb.start}-${tb.end} (${dur.toFixed(2)}h) [${tb.category || 'Block'}]: ${tb.detail || 'No note'}`;
+                }).join("\n");
+            }
+            ics += `BEGIN:VEVENT\nUID:mc-single-${clean}@kenmorgan.ca\nDTSTART;VALUE=DATE:${clean}\nDTEND;VALUE=DATE:${clean}\nSUMMARY:${summary}\nDESCRIPTION:${notesText.replace(/\n/g, '\\n')}\nEND:VEVENT\n`;
+            if (e && Array.isArray(e.timeBlocks)) {
+                e.timeBlocks.forEach((tb, bIdx) => {
+                    ics += buildTimedBlockVEvent(clean, tb, bIdx);
+                });
+            }
+            ics += "END:VCALENDAR";
+            const b = new Blob([ics], { type: 'text/calendar' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            a.download = `Mission_Day_${dateStr}.ics`;
+            a.click();
+            AudioEngine.playChirp();
+        }
+
         function deleteSelectedDay() {
             const date = document.getElementById('inpDate')?.value;
             if (!date) return;
@@ -3685,14 +4641,30 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                     old.breachLoc = newEntry.breachLoc || old.breachLoc;
                     old.breachTammy = newEntry.breachTammy || old.breachTammy;
                 }
+                if (!Array.isArray(old.timeBlocks)) old.timeBlocks = [];
+                if (Array.isArray(newEntry.timeBlocks)) {
+                    newEntry.timeBlocks.forEach(tb => {
+                        const dup = old.timeBlocks.some(x => x.start === tb.start && x.end === tb.end && x.category === tb.category && x.detail === tb.detail);
+                        if (!dup) old.timeBlocks.push({ ...tb });
+                    });
+                }
             } else {
-                const baseEntry = { carnivore: false, alcohol: true, steps: 0, cals: 0, water: 0, fasting: 16, protein: 0, fat: 0, carbs: 0, cravingsDefeated: 0, breachDrinks: 0, breachLoc: 'home', breachTammy: 'solo', routineChest: false, routineShoulders: false, routineBack: false, routineBiceps: false };
-                appState.entries.push({ ...baseEntry, ...newEntry });
+                const baseEntry = { carnivore: false, alcohol: true, steps: 0, cals: 0, water: 0, fasting: 16, protein: 0, fat: 0, carbs: 0, cravingsDefeated: 0, breachDrinks: 0, breachLoc: 'home', breachTammy: 'solo', routineChest: false, routineShoulders: false, routineBack: false, routineBiceps: false, timeBlocks: [] };
+                appState.entries.push({ ...baseEntry, ...newEntry, timeBlocks: Array.isArray(newEntry.timeBlocks) ? [...newEntry.timeBlocks] : [] });
             }
             return true;
         }
 
         function applyMergedDataset(parsed) {
+            if (parsed && Array.isArray(parsed.customTimeCategories)) {
+                parsed.customTimeCategories.forEach(c => {
+                    const cname = typeof c === "string" ? c : c.name;
+                    if (cname && !getAllTimeCategoryConfigs().some(x => x.name.toLowerCase() === cname.toLowerCase())) {
+                        appState.customTimeCategories.push(typeof c === "string" ? { name: c, fit: 0, mind: 1, well: 1 } : c);
+                    }
+                });
+                populateTimeCategorySelect();
+            }
             const candidateList = Array.isArray(parsed)
                 ? parsed
                 : (parsed && Array.isArray(parsed.entries) ? parsed.entries : [parsed]);
@@ -3777,24 +4749,35 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
         function switchTopTab(tabName) {
             currentTopTab = tabName;
             const missionEl = document.getElementById('missionControlTab');
+            const timeEl = document.getElementById('timeTrackingTabView');
             const analyticsEl = document.getElementById('analyticsTabView');
             const btnM = document.getElementById('tabBtnMission');
+            const btnT = document.getElementById('tabBtnTime');
             const btnA = document.getElementById('tabBtnAnalytics');
             const readout = document.getElementById('activeTabReadout');
 
+            if (missionEl) missionEl.classList.add('hidden');
+            if (timeEl) timeEl.classList.add('hidden');
+            if (analyticsEl) analyticsEl.classList.add('hidden');
+            if (btnM) btnM.className = "btn-sci bg-gray-900 text-missionTeal border border-missionTeal/60 font-black text-xs py-2.5 px-5 tracking-wider";
+            if (btnT) btnT.className = "btn-sci bg-gray-900 text-missionOrange border border-missionOrange/60 font-black text-xs py-2.5 px-5 tracking-wider";
+            if (btnA) btnA.className = "btn-sci bg-gray-900 text-missionPurple border border-missionPurple/60 font-black text-xs py-2.5 px-5 tracking-wider";
+
             if (tabName === 'analytics') {
-                if (missionEl) missionEl.classList.add('hidden');
                 if (analyticsEl) analyticsEl.classList.remove('hidden');
                 if (btnA) btnA.className = "btn-sci bg-missionPurple text-white font-black text-xs py-2.5 px-5 tracking-wider";
-                if (btnM) btnM.className = "btn-sci bg-gray-900 text-missionTeal border border-missionTeal/60 font-black text-xs py-2.5 px-5 tracking-wider";
                 if (readout) readout.innerText = "VIEW: GRAPHICS & ANALYTICS LAB // 15 PIE CHARTS & EXPEDITIONS";
                 ensureLabRangeInitialized();
                 refreshAnalyticsLab();
+            } else if (tabName === 'time') {
+                if (timeEl) timeEl.classList.remove('hidden');
+                if (btnT) btnT.className = "btn-sci bg-missionOrange text-black font-black text-xs py-2.5 px-5 tracking-wider";
+                if (readout) readout.innerText = "VIEW: TIME & IMPACT ENGINE // MULTI-DAY LINES & NUDGES";
+                populateTimeCategorySelect();
+                refreshTimeLab();
             } else {
-                if (analyticsEl) analyticsEl.classList.add('hidden');
                 if (missionEl) missionEl.classList.remove('hidden');
                 if (btnM) btnM.className = "btn-sci bg-missionTeal text-black font-black text-xs py-2.5 px-5 tracking-wider";
-                if (btnA) btnA.className = "btn-sci bg-gray-900 text-missionPurple border border-missionPurple/60 font-black text-xs py-2.5 px-5 tracking-wider";
                 if (readout) readout.innerText = "VIEW: MISSION CONTROL // LIVE TELEMETRY";
                 refreshUI();
             }
@@ -4000,7 +4983,6 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                 ? (latestWeight - firstWeight).toFixed(1)
                 : null;
 
-            // Chart 10: Goal weight pounds lost vs remaining
             const startW = m.startW || 201.6;
             const goalW = m.goalW || 175.0;
             const totalGoalSpan = Math.max(0.1, Math.abs(startW - goalW));
@@ -4009,62 +4991,34 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
             const lbsRemainingToGoal = Math.max(0, Number((currRefW - goalW).toFixed(1)));
             const goalPct = Math.min(100, Math.round((lbsShedTowardGoal / totalGoalSpan) * 100));
 
-            // Chart 13: Fasting hours split
             const totalWindowHrs = totalDays * 24;
             const fastBaseHrs = Math.max(0, sumFastHrs - sumAutophagyHrs);
             const fedHrs = Math.max(0, totalWindowHrs - sumFastHrs);
 
-            // Chart 15: 100-Elephant Tonnage Milestone (1,400,000 lbs)
             const hundredElephantTargetLbs = 1400000;
             const elephantDoneLbs = Math.min(hundredElephantTargetLbs, totalTonnage);
             const elephantRemLbs = Math.max(0, hundredElephantTargetLbs - totalTonnage);
             const elephantPct = ((totalTonnage / hundredElephantTargetLbs) * 100).toFixed(1);
 
-            if (document.getElementById('labBurnRealityHeadline')) {
-                document.getElementById('labBurnRealityHeadline').innerText = `${totalActiveBurn.toLocaleString()} KCAL (~${avoidedWeightGainLbs} LBS)`;
-            }
-            if (document.getElementById('labBurnRealitySub')) {
-                document.getElementById('labBurnRealitySub').innerText = `Steps (${sumStepBurn.toLocaleString()} kcal), lifting (${sumLiftBurn.toLocaleString()} kcal), and fasting (${sumFastBonusBurn.toLocaleString()} kcal) gave you roughly a ${avoidedWeightGainLbs} lb cushion!`;
-            }
+            if (document.getElementById('labBurnRealityHeadline')) document.getElementById('labBurnRealityHeadline').innerText = `${totalActiveBurn.toLocaleString()} KCAL (~${avoidedWeightGainLbs} LBS)`;
+            if (document.getElementById('labBurnRealitySub')) document.getElementById('labBurnRealitySub').innerText = `Steps (${sumStepBurn.toLocaleString()} kcal), lifting (${sumLiftBurn.toLocaleString()} kcal), and fasting (${sumFastBonusBurn.toLocaleString()} kcal) gave you roughly a ${avoidedWeightGainLbs} lb cushion!`;
 
-            if (document.getElementById('labFuelHeadline')) {
-                document.getElementById('labFuelHeadline').innerText = `~${estChickenBreastCals.toLocaleString()} CAL / ~${estChickenBreastProtein.toLocaleString()} PRO EQ.`;
-            }
-            if (document.getElementById('labFuelSub')) {
-                document.getElementById('labFuelSub').innerText = `${sumCalsIn.toLocaleString()} kcal & ${sumProtein.toLocaleString()}g protein equals ~${estChickenBreastCals.toLocaleString()} chicken breast calorie portions (~185 kcal) or ~${estChickenBreastProtein.toLocaleString()} protein portions (~24g).`;
-            }
+            if (document.getElementById('labFuelHeadline')) document.getElementById('labFuelHeadline').innerText = `~${estChickenBreastCals.toLocaleString()} CAL / ~${estChickenBreastProtein.toLocaleString()} PRO EQ.`;
+            if (document.getElementById('labFuelSub')) document.getElementById('labFuelSub').innerText = `${sumCalsIn.toLocaleString()} kcal & ${sumProtein.toLocaleString()}g protein equals ~${estChickenBreastCals.toLocaleString()} chicken breast calorie portions (~185 kcal) or ~${estChickenBreastProtein.toLocaleString()} protein portions (~24g).`;
 
-            if (document.getElementById('labExpeditionHeadline')) {
-                document.getElementById('labExpeditionHeadline').innerText = `${walkedKm.toFixed(1)} KM (${keyWestPct}% KEY WEST)`;
-            }
-            if (document.getElementById('labExpeditionSub')) {
-                document.getElementById('labExpeditionSub').innerText = `${keyWestRemKm.toFixed(1)} km left to Key West (~2,420 km) and ${equatorPct}% around the 40,075 km equator.`;
-            }
+            if (document.getElementById('labExpeditionHeadline')) document.getElementById('labExpeditionHeadline').innerText = `${walkedKm.toFixed(1)} KM (${keyWestPct}% KEY WEST)`;
+            if (document.getElementById('labExpeditionSub')) document.getElementById('labExpeditionSub').innerText = `${keyWestRemKm.toFixed(1)} km left to Key West (~2,420 km) and ${equatorPct}% around the 40,075 km equator.`;
 
-            if (document.getElementById('labSobrietyHeadline')) {
-                document.getElementById('labSobrietyHeadline').innerText = `${goodPct}% GOOD // ${soberPct}% NO-ALC`;
-            }
-            if (document.getElementById('labSobrietySub')) {
-                document.getElementById('labSobrietySub').innerText = `${goodDays}/${totalDays} Good Days, ${noAlcDays} clean days, and ${totalTonnage.toLocaleString()} lbs lifted.`;
-            }
+            if (document.getElementById('labSobrietyHeadline')) document.getElementById('labSobrietyHeadline').innerText = `${goodPct}% GOOD // ${soberPct}% NO-ALC`;
+            if (document.getElementById('labSobrietySub')) document.getElementById('labSobrietySub').innerText = `${goodDays}/${totalDays} Good Days, ${noAlcDays} clean days, and ${totalTonnage.toLocaleString()} lbs lifted.`;
 
-            if (document.getElementById('statChickenProteinEq')) {
-                document.getElementById('statChickenProteinEq').innerText = `~${estChickenBreastProtein.toLocaleString()} PROTEIN BREASTS / ~${estChickenBreastCals.toLocaleString()} CAL BREASTS`;
-            }
-            if (document.getElementById('statChickenProteinSub')) {
-                document.getElementById('statChickenProteinSub').innerText = `Totals: ${sumProtein.toLocaleString()}g Protein, ${sumFat.toLocaleString()}g Fat, ${sumCarbs.toLocaleString()}g Carbs.`;
-            }
+            if (document.getElementById('statChickenProteinEq')) document.getElementById('statChickenProteinEq').innerText = `~${estChickenBreastProtein.toLocaleString()} PROTEIN BREASTS / ~${estChickenBreastCals.toLocaleString()} CAL BREASTS`;
+            if (document.getElementById('statChickenProteinSub')) document.getElementById('statChickenProteinSub').innerText = `Totals: ${sumProtein.toLocaleString()}g Protein, ${sumFat.toLocaleString()}g Fat, ${sumCarbs.toLocaleString()}g Carbs.`;
 
-            if (document.getElementById('statDistanceMilestones')) {
-                document.getElementById('statDistanceMilestones').innerText = `Key West: ${keyWestPct}% | Equator: ${equatorPct}%`;
-            }
-            if (document.getElementById('statDistanceMilestonesSub')) {
-                document.getElementById('statDistanceMilestonesSub').innerText = `Walked ${walkedKm.toFixed(1)} km total (${keyWestRemKm.toFixed(1)} km to Key West; ${equatorRemKm.toFixed(1)} km left around Equator).`;
-            }
+            if (document.getElementById('statDistanceMilestones')) document.getElementById('statDistanceMilestones').innerText = `Key West: ${keyWestPct}% | Equator: ${equatorPct}%`;
+            if (document.getElementById('statDistanceMilestonesSub')) document.getElementById('statDistanceMilestonesSub').innerText = `Walked ${walkedKm.toFixed(1)} km total (${keyWestRemKm.toFixed(1)} km to Key West; ${equatorRemKm.toFixed(1)} km left around Equator).`;
 
-            if (document.getElementById('statPoundsDeltaSummary')) {
-                document.getElementById('statPoundsDeltaSummary').innerText = `~${avoidedWeightGainLbs} LBS BURN CUSHION | ${calDelta >= 0 ? '+' : ''}${calDelta.toLocaleString()} KCAL NET`;
-            }
+            if (document.getElementById('statPoundsDeltaSummary')) document.getElementById('statPoundsDeltaSummary').innerText = `~${avoidedWeightGainLbs} LBS BURN CUSHION | ${calDelta >= 0 ? '+' : ''}${calDelta.toLocaleString()} KCAL NET`;
             if (document.getElementById('statPoundsDeltaSub')) {
                 document.getElementById('statPoundsDeltaSub').innerText = scaleDeltaLbs !== null
                     ? `Logged weight change in range: ${Number(scaleDeltaLbs) > 0 ? '+' : ''}${scaleDeltaLbs} lbs (${firstWeight} -> ${latestWeight} lbs).`
@@ -4120,145 +5074,21 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                 }
             };
 
-            createOrUpdateLabChart('pieGoodBad', 'pieGoodBadChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Good Days (Clean + Active)', 'Bad / Breach Days'],
-                    datasets: [{ data: [goodDays, badDays], backgroundColor: ['#00FF00', '#FF3B30'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieAlcohol', 'pieAlcoholChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Zero Alcohol (Clean)', 'Alcohol Logged'],
-                    datasets: [{ data: [noAlcDays, alcDays], backgroundColor: ['#00FFFF', '#FF9F00'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieWorkoutDays', 'pieWorkoutDaysChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Workout / Rep Days', 'No-Workout Days'],
-                    datasets: [{ data: [workoutDays, restDays], backgroundColor: ['#FF9F00', '#374151'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('piePoundage', 'piePoundageChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Lifts'],
-                    datasets: [{
-                        data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol],
-                        backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#3B82F6'],
-                        borderColor: '#050505',
-                        borderWidth: 2
-                    }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieMacroMix', 'pieMacroMixChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Protein (g)', 'Fat (g)', 'Carbs (g)'],
-                    datasets: [{ data: [sumProtein, sumFat, sumCarbs], backgroundColor: ['#FF4D6D', '#FF9F00', '#FACC15'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieCarnivoreTier', 'pieCarnivoreTierChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Strict Carnivore (<=30g C)', 'Low-Carb (<=35g C)', 'Higher Carb / Non-Carn'],
-                    datasets: [{ data: [carnivoreDays, ketoCleanDays, highCarbOrNonCarnDays], backgroundColor: ['#B026FF', '#10B981', '#F97316'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieKeyWest', 'pieKeyWestChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Walked to Key West (km)', 'Remaining to Key West (km)'],
-                    datasets: [{ data: [Number(keyWestDoneKm.toFixed(1)), Number(keyWestRemKm.toFixed(1))], backgroundColor: ['#10B981', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieEquator', 'pieEquatorChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Equator Covered (km)', 'Remaining Around Earth (km)'],
-                    datasets: [{ data: [Number(equatorDoneKm.toFixed(1)), Number(equatorRemKm.toFixed(1))], backgroundColor: ['#38BDF8', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieCalsVsBurn', 'pieCalsVsBurnChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Food Calories In (kcal)', 'Active Burned (kcal)'],
-                    datasets: [{ data: [sumCalsIn, totalActiveBurn], backgroundColor: ['#FF9F00', '#00FFFF'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieGoalLbs', 'pieGoalLbsChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Lbs Shed Toward Goal', 'Lbs Remaining to Goal'],
-                    datasets: [{ data: [lbsShedTowardGoal, lbsRemainingToGoal], backgroundColor: ['#84CC16', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('piePyramidMuscles', 'piePyramidMusclesChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Chest (9.3k)', 'Shoulders (3.35k)', 'Back Rows (3.05k)', 'Biceps (3.08k)'],
-                    datasets: [{ data: [sumChestVol, sumShoulderVol, sumBackVol, sumBicepVol], backgroundColor: ['#00FFFF', '#FF9F00', '#10B981', '#d946ef'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieRepShare', 'pieRepShareChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats'],
-                    datasets: [{ data: [sumPushReps, sumSitReps, sumPullReps, sumSquatReps], backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieFastingSplit', 'pieFastingSplitChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Fed Window (hrs)', '0-12h Fast (hrs)', '12h+ Autophagy (hrs)'],
-                    datasets: [{ data: [Number(fedHrs.toFixed(1)), Number(fastBaseHrs.toFixed(1)), Number(sumAutophagyHrs.toFixed(1))], backgroundColor: ['#374151', '#FACC15', '#B026FF'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieCravingsVsBreach', 'pieCravingsVsBreachChart', {
-                type: 'pie',
-                data: {
-                    labels: ['Cravings Defeated', 'Breach Drink Units'],
-                    datasets: [{ data: [sumCravingsDefeated, Number(sumBreachDrinks.toFixed(2))], backgroundColor: ['#00FF00', '#FF3B30'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
-
-            createOrUpdateLabChart('pieElephantTarget', 'pieElephantTargetChart', {
-                type: 'doughnut',
-                data: {
-                    labels: ['Tonnage Lifted (lbs)', 'Remaining to 100 Elephants (lbs)'],
-                    datasets: [{ data: [elephantDoneLbs, elephantRemLbs], backgroundColor: ['#818CF8', '#1F2937'], borderColor: '#050505', borderWidth: 2 }]
-                },
-                options: pieBaseOpts
-            });
+            createOrUpdateLabChart('pieGoodBad', 'pieGoodBadChart', { type: 'pie', data: { labels: ['Good Days (Clean + Active)', 'Bad / Breach Days'], datasets: [{ data: [goodDays, badDays], backgroundColor: ['#00FF00', '#FF3B30'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieAlcohol', 'pieAlcoholChart', { type: 'doughnut', data: { labels: ['Zero Alcohol (Clean)', 'Alcohol Logged'], datasets: [{ data: [noAlcDays, alcDays], backgroundColor: ['#00FFFF', '#FF9F00'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieWorkoutDays', 'pieWorkoutDaysChart', { type: 'pie', data: { labels: ['Workout / Rep Days', 'No-Workout Days'], datasets: [{ data: [workoutDays, restDays], backgroundColor: ['#FF9F00', '#374151'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('piePoundage', 'piePoundageChart', { type: 'pie', data: { labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Lifts'], datasets: [{ data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol], backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#3B82F6'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieMacroMix', 'pieMacroMixChart', { type: 'doughnut', data: { labels: ['Protein (g)', 'Fat (g)', 'Carbs (g)'], datasets: [{ data: [sumProtein, sumFat, sumCarbs], backgroundColor: ['#FF4D6D', '#FF9F00', '#FACC15'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieCarnivoreTier', 'pieCarnivoreTierChart', { type: 'pie', data: { labels: ['Strict Carnivore (<=30g C)', 'Low-Carb (<=35g C)', 'Higher Carb / Non-Carn'], datasets: [{ data: [carnivoreDays, ketoCleanDays, highCarbOrNonCarnDays], backgroundColor: ['#B026FF', '#10B981', '#F97316'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieKeyWest', 'pieKeyWestChart', { type: 'doughnut', data: { labels: ['Walked to Key West (km)', 'Remaining to Key West (km)'], datasets: [{ data: [Number(keyWestDoneKm.toFixed(1)), Number(keyWestRemKm.toFixed(1))], backgroundColor: ['#10B981', '#1F2937'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieEquator', 'pieEquatorChart', { type: 'doughnut', data: { labels: ['Equator Covered (km)', 'Remaining Around Earth (km)'], datasets: [{ data: [Number(equatorDoneKm.toFixed(1)), Number(equatorRemKm.toFixed(1))], backgroundColor: ['#38BDF8', '#1F2937'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieCalsVsBurn', 'pieCalsVsBurnChart', { type: 'pie', data: { labels: ['Food Calories In (kcal)', 'Active Burned (kcal)'], datasets: [{ data: [sumCalsIn, totalActiveBurn], backgroundColor: ['#FF9F00', '#00FFFF'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieGoalLbs', 'pieGoalLbsChart', { type: 'doughnut', data: { labels: ['Lbs Shed Toward Goal', 'Lbs Remaining to Goal'], datasets: [{ data: [lbsShedTowardGoal, lbsRemainingToGoal], backgroundColor: ['#84CC16', '#1F2937'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('piePyramidMuscles', 'piePyramidMusclesChart', { type: 'pie', data: { labels: ['Chest (9.3k)', 'Shoulders (3.35k)', 'Back Rows (3.05k)', 'Biceps (3.08k)'], datasets: [{ data: [sumChestVol, sumShoulderVol, sumBackVol, sumBicepVol], backgroundColor: ['#00FFFF', '#FF9F00', '#10B981', '#d946ef'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieRepShare', 'pieRepShareChart', { type: 'pie', data: { labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats'], datasets: [{ data: [sumPushReps, sumSitReps, sumPullReps, sumSquatReps], backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieFastingSplit', 'pieFastingSplitChart', { type: 'doughnut', data: { labels: ['Fed Window (hrs)', '0-12h Fast (hrs)', '12h+ Autophagy (hrs)'], datasets: [{ data: [Number(fedHrs.toFixed(1)), Number(fastBaseHrs.toFixed(1)), Number(sumAutophagyHrs.toFixed(1))], backgroundColor: ['#374151', '#FACC15', '#B026FF'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieCravingsVsBreach', 'pieCravingsVsBreachChart', { type: 'pie', data: { labels: ['Cravings Defeated', 'Breach Drink Units'], datasets: [{ data: [sumCravingsDefeated, Number(sumBreachDrinks.toFixed(2))], backgroundColor: ['#00FF00', '#FF3B30'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
+            createOrUpdateLabChart('pieElephantTarget', 'pieElephantTargetChart', { type: 'doughnut', data: { labels: ['Tonnage Lifted (lbs)', 'Remaining to 100 Elephants (lbs)'], datasets: [{ data: [elephantDoneLbs, elephantRemLbs], backgroundColor: ['#818CF8', '#1F2937'], borderColor: '#050505', borderWidth: 2 }] }, options: pieBaseOpts });
 
             const barBaseOpts = {
                 responsive: true,
@@ -4267,66 +5097,17 @@ document.getElementById('total-walk-wl').innerText = "-" + (totalStepBurn/3500).
                     x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10, family: 'monospace' } } },
                     y: { grid: { color: '#1f2937' }, ticks: { color: '#d1d5db', font: { size: 10, family: 'monospace' } }, beginAtZero: true }
                 },
-                plugins: {
-                    legend: { labels: { color: '#e5e7eb', font: { size: 10, family: 'monospace' } } }
-                }
+                plugins: { legend: { labels: { color: '#e5e7eb', font: { size: 10, family: 'monospace' } } } }
             };
 
-            createOrUpdateLabChart('barExercisePoundage', 'barExercisePoundageChart', {
-                type: 'bar',
-                data: {
-                    labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Sets'],
-                    datasets: [{
-                        label: 'Volume Lifted (lbs)',
-                        data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol],
-                        backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#38BDF8']
-                    }]
-                },
-                options: barBaseOpts
-            });
-
+            createOrUpdateLabChart('barExercisePoundage', 'barExercisePoundageChart', { type: 'bar', data: { labels: ['Pushups', 'Situps', 'Chin-Ups', 'Squats', 'Pyramid Sets'], datasets: [{ label: 'Volume Lifted (lbs)', data: [sumPushVol, sumSitVol, sumPullVol, sumSquatVol, sumPyrVol], backgroundColor: ['#00FFFF', '#00FF00', '#FF9F00', '#d946ef', '#38BDF8'] }] }, options: barBaseOpts });
             const avgCalsGood = cohorts.good.days ? Math.round(cohorts.good.cals / cohorts.good.days) : 0;
             const avgCalsBad = cohorts.bad.days ? Math.round(cohorts.bad.cals / cohorts.bad.days) : 0;
             const avgStepsGood = cohorts.good.days ? Math.round(cohorts.good.steps / cohorts.good.days) : 0;
             const avgStepsBad = cohorts.bad.days ? Math.round(cohorts.bad.steps / cohorts.bad.days) : 0;
-
-            createOrUpdateLabChart('barCrossRefDayType', 'barCrossRefDayTypeChart', {
-                type: 'bar',
-                data: {
-                    labels: ['Good Days Avg', 'Bad / Breach Days Avg'],
-                    datasets: [
-                        { label: 'Avg Calories In', data: [avgCalsGood, avgCalsBad], backgroundColor: '#10B981' },
-                        { label: 'Avg Steps', data: [avgStepsGood, avgStepsBad], backgroundColor: '#00FFFF' }
-                    ]
-                },
-                options: barBaseOpts
-            });
-
-            createOrUpdateLabChart('barFoodFuelChart', 'barFoodFuelChart', {
-                type: 'bar',
-                data: {
-                    labels: ['Total Cals In', 'Total Protein (g)', 'Total Fat (g)', 'Est. Chicken Breast Eq.'],
-                    datasets: [{
-                        label: 'Fuel & Nutrition Totals',
-                        data: [sumCalsIn, sumProtein, sumFat, estChickenBreastCals],
-                        backgroundColor: ['#FF9F00', '#F43F5E', '#A855F7', '#00FF00']
-                    }]
-                },
-                options: barBaseOpts
-            });
-
-            createOrUpdateLabChart('barBurnBreakdownChart', 'barBurnBreakdownChart', {
-                type: 'bar',
-                data: {
-                    labels: ['Step Burn (kcal)', 'Workout Burn (kcal)', 'Fasting Boost (kcal)', 'Combined Active Burn'],
-                    datasets: [{
-                        label: 'Calories Burned (kcal)',
-                        data: [sumStepBurn, sumLiftBurn, sumFastBonusBurn, totalActiveBurn],
-                        backgroundColor: ['#00FFFF', '#FF9F00', '#B026FF', '#00FF00']
-                    }]
-                },
-                options: barBaseOpts
-            });
+            createOrUpdateLabChart('barCrossRefDayType', 'barCrossRefDayTypeChart', { type: 'bar', data: { labels: ['Good Days Avg', 'Bad / Breach Days Avg'], datasets: [{ label: 'Avg Calories In', data: [avgCalsGood, avgCalsBad], backgroundColor: '#10B981' }, { label: 'Avg Steps', data: [avgStepsGood, avgStepsBad], backgroundColor: '#00FFFF' }] }, options: barBaseOpts });
+            createOrUpdateLabChart('barFoodFuelChart', 'barFoodFuelChart', { type: 'bar', data: { labels: ['Total Cals In', 'Total Protein (g)', 'Total Fat (g)', 'Est. Chicken Breast Eq.'], datasets: [{ label: 'Fuel & Nutrition Totals', data: [sumCalsIn, sumProtein, sumFat, estChickenBreastCals], backgroundColor: ['#FF9F00', '#F43F5E', '#A855F7', '#00FF00'] }] }, options: barBaseOpts });
+            createOrUpdateLabChart('barBurnBreakdownChart', 'barBurnBreakdownChart', { type: 'bar', data: { labels: ['Step Burn (kcal)', 'Workout Burn (kcal)', 'Fasting Boost (kcal)', 'Combined Active Burn'], datasets: [{ label: 'Calories Burned (kcal)', data: [sumStepBurn, sumLiftBurn, sumFastBonusBurn, totalActiveBurn], backgroundColor: ['#00FFFF', '#FF9F00', '#B026FF', '#00FF00'] }] }, options: barBaseOpts });
 
             const tbody = document.getElementById('labCrossRefTableBody');
             if (tbody) {
